@@ -20,3 +20,6 @@ experiments/
 *.npy
 profile.json
 run_statistics.json
+
+# Derived result views and local audit outputs
+reports/

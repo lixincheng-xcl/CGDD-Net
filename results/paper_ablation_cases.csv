@@ -1,0 +1,5 @@
+dataset,baseline,csde,samg,dcdf,three_stage,selective_skips,full_model,source
+DRIVE,0.8278,0.8314,0.8315,0.8323,0.8326,0.8334,0.8343,figures/ablation/ablation-drive.pdf
+CHASE_DB1,0.8053,0.8077,0.8092,0.8110,0.8114,0.8130,0.8155,figures/ablation/ablation-chase.pdf
+STARE,0.8799,0.8826,0.8833,0.8857,0.8878,0.8889,0.8897,figures/ablation/ablation-stare.pdf
+HRF,0.7812,0.7838,0.7990,0.8001,0.8022,0.8028,0.8059,figures/ablation/ablation-hrf.pdf

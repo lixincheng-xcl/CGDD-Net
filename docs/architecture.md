@@ -1,15 +1,7 @@
-# CGDD-Net architecture and implementation choices
+# CGDD-Net architecture
 
-Dissertation Figures 3.1–3.4 show the full network, CSDE, SAMG and DCDF,
-respectively. The figure numbers below follow Figures 2–5 of the manuscript.
-The implementation was written as a new package inside the existing
-VesselSeg-Pytorch checkout. It does not load, modify, or copy the baseline's model
-implementations. Existing baseline files remain separate.
-
-The implementation has not been trained to reproduce the manuscript result
-tables. Parameter counts and operation counts must be measured from this exact
-configuration; historical values such as 1.82 M parameters or 20.05 G operations
-are not targets built into the code.
+Implementation details for the encoder, shared detail representation and decoder.
+The table below uses the module-figure numbering in the manuscript.
 
 ## Public API and chosen defaults
 
@@ -34,10 +26,8 @@ parameters = count_parameters(model)
 The five encoder widths are 8, 16, 32, 64, and 128. The common detail width is
 8. This keeps all four attention heads active with integer widths and provides
 a compact implementation of the complete diagram, including dense SAMG filters.
-The count is consequently different from the earlier reference model.
 Alternative widths are configurable; each CSDE width must be divisible by the
-number of attention heads. No width was optimized against an expected parameter
-or FLOP total.
+number of attention heads.
 
 ## Mapping to the figures
 
@@ -81,10 +71,7 @@ activation after the final addition.
   so its unshifted displacement is zero. The sharing of this center offset with
   the corresponding key/value sample is a documented choice where the figure
   does not specify a separate query offset predictor.
-- Attention uses `softmax(q^T k / sqrt(head_width))` over the nine points. The
-  old code's extra sigmoid sampling-modulation gate is not included because it
-  is absent from the current Methods equation. SAMG contains the depicted
-  global/local gating mechanism.
+- Attention uses `softmax(q^T k / sqrt(head_width))` over the nine points. SAMG supplies the separate global/local kernel gating mechanism.
 - Sampling uses pixel centers, `align_corners=False`, and border padding.
   Decoder/detail interpolation also uses `align_corners=False`.
 - The QKV and attention output pointwise projections are dense. The context
@@ -136,73 +123,18 @@ have zero gradients because the learnable residual gamma starts at zero.
 
 ## Validation and measured complexity
 
-Run `python -m pytest tests/test_model.py -q` from the package root. Tests cover
-small and odd output sizes, all cumulative variants, finite BCE backward passes,
-offset gradients, global/local SAMG gate gradients, both new pointwise layers,
-the single D3 CCA location, and invalid configurations.
+```bash
+python -m pytest tests/test_model.py -q
+python scripts/profile_model.py --config configs/default.json --height 64 --width 64
+```
 
-On 2026-09-10, these 25 tests passed on CPU using
-`/opt/anaconda3/bin/python` and PyTorch 2.3.1. The query-sampling test verifies an
-analytic case: shifting the sampled query to a zero feature changes a peaked
-attention response into the expected uniform average. The default C=8 model is
-also exercised in a BCE forward/backward check. These are local smoke results;
-they do not validate H200 execution or a trained segmentation score.
+Tests exercise finite forward/backward passes, odd and small image sizes, offset
+and gate gradients, and the single CCA location. The current default model has
+1,956,802 trainable parameters. For profiling, specify the batch size and spatial
+shape rather than interpreting a patch-batch count as a full-image cost.
 
-`scripts/profile_model.py --fvcore` was also run at 64x64 and 96x96 on CPU.
-The machine-readable observations, full constructor settings, source hashes,
-per-operator counts, and ablation participation checks are archived in
-[`profile_measured.json`](profile_measured.json).
-
-| Input shape | Registered parameters | fvcore supported-operation estimate |
-| --- | ---: | ---: |
-| 1 x 1 x 64 x 64 | 1,956,802 | 183,813,088 (0.183813 G) |
-| 1 x 1 x 96 x 96 | 1,956,802 | 413,909,984 (0.413910 G) |
-
-These are **partial supported-operation estimates, not complete FLOP totals**.
-fvcore 0.1.5.post20221221 counts one fused multiply-add as one operation and
-includes convolution, batch normalization, grid sampling, adaptive average
-pooling, bilinear upsampling, and batched matrix multiplication here. The
-unsupported operators (identical occurrence counts at both shapes) are:
-
-| Unsupported operator | Occurrences |
-| --- | ---: |
-| `aten::mean` | 10 |
-| `aten::sub` | 30 |
-| `aten::square` | 5 |
-| `aten::add` | 95 |
-| `aten::rsqrt` | 5 |
-| `aten::mul` | 140 |
-| `aten::meshgrid` | 20 |
-| `aten::reciprocal` | 20 |
-| `aten::sum` | 43 |
-| `aten::div` | 22 |
-| `aten::softmax` | 25 |
-| `aten::gelu` | 15 |
-| `aten::max_pool2d` | 5 |
-| `aten::feature_dropout` | 5 |
-
-An unsupported occurrence does not itself establish a nonzero runtime cost;
-for example, spatial dropout is inactive in evaluation mode. The lists are
-retained as returned by the profiler, without silently claiming full coverage.
-
-The following parameter totals were obtained directly from instantiated models
-on 2026-09-10 with PyTorch 2.3.1, one input channel, detail width equal to base
-width, four attention heads, and pointwise expansion 2. These are counts of this
-new implementation, not verification of the manuscript's historical table.
-
-| Base width C | Encoder widths | Actual parameters |
-| --- | --- | ---: |
-| 4 | 4, 8, 16, 32, 64 | 506,510 |
-| **8 (default)** | **8, 16, 32, 64, 128** | **1,956,802** |
-| 12 | 12, 24, 48, 96, 192 | 4,351,382 |
-| 16 | 16, 32, 64, 128, 256 | 7,690,250 |
-
-C=10 is incompatible with four equal-width heads. Changing to two or five heads
-would alter the attention setting and was not used for selecting the default.
-The default is approximately 1.96 M, not 1.82 M. There are no unused parameter
-arrays or special adjustments to force an advertised total.
-
-Use `count_parameters` on the exact instantiated configuration. FLOP/MAC reports
-must state batch size, channels, spatial dimensions, counting library, and
-unsupported operations, especially bilinear sampling. An architecture smoke
-test or a complexity report is not a completed segmentation experiment.
+[`profile_measured.json`](profile_measured.json) preserves the existing measured
+operator record, including constructor settings and unsupported operations.
+Optional `--fvcore` output is a supported-operator estimate, not hardware latency.
+The manuscript's 29.96 GFLOPs remains a separate reported value in
+[`paper_complexity.csv`](../results/paper_complexity.csv).

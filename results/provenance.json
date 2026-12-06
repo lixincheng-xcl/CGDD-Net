@@ -2,14 +2,20 @@
   "provenance": "Transcribed from Chapter 4 of Xincheng Li's dissertation, Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation.",
   "generated_by_this_release": false,
   "indomain_and_ablation_units": "SE, SP, ACC, F1, AUC and mIoU are fractions. HD95_mean and HD95_sd give the reported boundary-distance mean and standard deviation; the distance unit was not recorded.",
-  "metric_aggregation": "SE, SP, ACC, F1 and AUC are unweighted image-wise means. The archived summaries do not specify the mIoU class set or the HD95 directional convention.",
+  "metric_aggregation": "SE, SP, ACC, F1 and AUC in dataset-summary tables use unweighted image-wise means. The recorded mIoU class set, HD95 directional convention and curve-area aggregation are unspecified. Evaluation code exports explicitly named metrics for new runs.",
   "transfer_units": "percent",
   "transfer_delta_units": "Signed percentage points in *_delta_pp columns of paper_transfer.csv. Each delta equals the source-trained score minus the target-trained score on the same target images, with a fixed threshold of 0.5 for binary predictions.",
   "manuscript_model": {
     "trainable_parameters": 1956802,
     "parameters_million_rounded": 1.96,
     "reported_flops_g": 29.96,
-    "encoder_widths": [8, 16, 32, 64, 128],
+    "encoder_widths": [
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
     "detail_width": 8,
     "input_channels": 1,
     "preprocessing": "grayscale scaled to [0,1]",
@@ -32,26 +38,14 @@
     "HRF": "25 train / 20 test"
   },
   "protocol_result_link_status": {
-    "STARE": "Author confirmed all existing STARE experiments used 10/10; earlier five-fold text was a writing error, not a change of experiment.",
     "historical_split_manifests": "not_supplied_for_CHASE_STARE_HRF",
     "benchmark_values_changed": false
   },
-  "statistics": {
-    "table_7": "Historical manuscript only. Its Table 7 reports AUC means and standard deviations and Wilcoxon rank-sum comparisons with CGDD-Net. The dissertation tables listed here contain no p-values.",
-    "observation_unit": "one complete test image's AUC, calculated after patch probability reconstruction",
-    "vector_lengths": {"DRIVE": 20, "CHASE_DB1": 8, "STARE": 10},
-    "dispersion": "between-image standard deviation, not variability across training seeds",
-    "raw_auc_vectors": "not_supplied",
-    "empirical_p_values_recomputed": false,
-    "exact_or_asymptotic_algorithm": "not_independently_verified",
-    "sample_size_bounds": "scripts/exact_p_bounds.py reports conditional mathematical minima, not empirical p-values or significance."
-  },
   "complexity": {
-    "common_comparison_setup": "In dissertation Table 4.16, GDF-Net, MPS-Net and WA-Net were profiled with matched input shape and analysis tool. CGDD-Net's reported 29.96 GFLOPs comes from a separate record.",
+    "common_comparison_setup": "Dissertation Table 4.18: GDF-Net, MPS-Net and WA-Net use matched input shape and tool; CGDD-Net reported FLOPs come from a separate record.",
     "historical_input_shape": null,
     "historical_counting_library_version": null,
     "historical_operation_convention": null,
-    "batch_64_by_64_by_64_hypothesis": "not established by U-Net's reported 50.11 GFLOPs; explicit profiler input does not recover the original measurement",
     "reported_values_replaced": false
   },
   "environment": {
@@ -65,24 +59,53 @@
     "main_results": "paper_results.csv",
     "published_comparisons": "paper_comparisons.csv",
     "ablation_results": "paper_ablation.csv",
-    "ablation_gains": "paper_ablation_gains.csv",
     "cross_dataset_results": "paper_transfer.csv",
     "hyperparameter_sensitivity": "paper_sensitivity.csv",
-    "complexity_comparison": "paper_complexity.csv"
+    "complexity_comparison": "paper_complexity.csv",
+    "curve_areas": "paper_curve_areas.csv",
+    "selected_transfer_cases": "paper_transfer_cases.csv",
+    "other_tasks": "paper_other_tasks.csv",
+    "selected_ablation_cases": "paper_ablation_cases.csv"
   },
   "table_sources": {
     "paper_results.csv": "Dissertation Table 4.4, complete CGDD-Net on four datasets.",
     "paper_comparisons.csv": "Dissertation Tables 4.5–4.8. ACC, SE, SP, F1, mIoU and AUC are fractions. HD95 contains the reported distance, and HD95_sd contains its standard deviation where available. Empty cells denote values not reported in the tables. score_source and source_table identify the source of each set of scores.",
-    "paper_ablation.csv": "Dissertation Tables 4.9–4.12, seven cumulative configurations per dataset.",
-    "paper_ablation_gains.csv": "Dissertation Table 4.13. Each delta is 100 times the difference between the full and baseline configurations in paper_ablation.csv, in percentage points.",
-    "paper_transfer.csv": "Dissertation Table 4.14, absolute target scores and five signed changes for each of twelve source-to-target directions.",
-    "paper_sensitivity.csv": "Dissertation Table 4.15. CHASE_DB1 accuracy (fraction) as dropout, patch batch size or learning rate varies. The default configuration appears in each sweep. The archived experiment records omit the validation split and checkpoint-selection rule.",
-    "paper_complexity.csv": "Dissertation Table 4.16. AUC and F1 are percentages, parameters are in millions and FLOPs are in billions. score_source and cost_source apply separately. 'unspecified' means the cited study did not identify the test dataset for that score."
+    "paper_ablation.csv": "Dissertation Tables 4.10–4.13: seven cumulative configurations on each of four datasets; image-level dataset summaries.",
+    "paper_transfer.csv": "Dissertation Table 4.16: source-only dataset scores (%) and signed differences (percentage points) for twelve directions.",
+    "paper_sensitivity.csv": "Dissertation Table 4.17. CHASE_DB1 accuracy (fraction) as dropout, patch batch size or learning rate varies. The default configuration appears in each sweep. The archived experiment records omit the validation split and checkpoint-selection rule.",
+    "paper_complexity.csv": "Dissertation Table 4.18. AUC and F1 are percentages, parameters are in millions and FLOPs are in billions. score_source and cost_source apply separately. 'unspecified' means the cited study did not identify the test dataset for that score.",
+    "paper_curve_areas.csv": "Table 4.9 and Figure 4.7: 32 method/dataset rows; ROC AUC and AUPRC as printed, without assuming AP or a particular interpolation rule.",
+    "paper_transfer_cases.csv": "Figures 4.13–4.16: 60 selected-image IoU values (12 directions, 5 methods). These are case-level scores, not dataset averages.",
+    "paper_other_tasks.csv": "Table 5.2 and Figure 5.2: 30 supplied mIoU/mDice values for five methods and three tasks. Task-specific training/split records were not supplied; these are not retinal zero-shot transfer scores.",
+    "paper_ablation_cases.csv": "Figures 4.9–4.12: 28 displayed single-case MIoU labels. Source paths refer to the dissertation archive. Distinct from dataset summaries in paper_ablation.csv."
   },
   "score_and_cost_references": {
     "AttUKAN": "S. Zeng et al., Novel extraction of discriminative fine-grained feature to improve retinal vessel segmentation. Tables 2 (DRIVE), 4 (CHASE_DB1), 3 (STARE) and 5 (HRF). https://doi.org/10.1016/j.imavis.2025.105729",
     "DSAE-Net": "Z. Zeng et al., Efficient Retinal Vessel Segmentation with 78K Parameters. Table 3. https://doi.org/10.3390/jimaging11090306",
     "Ma et al.": "M. Ma, L. Liang and X. Sheng, MDF-Net: An Attention-Guided Multi-Scale Dual-Fusion Network for Retinal Vessel Segmentation. Tables 5 and 10. https://doi.org/10.1016/j.measurement.2025.118695",
     "Ye et al.": "Z. Ye et al., A High-Resolution Network with Strip Attention for Retinal Vessel Segmentation. Table 6. https://doi.org/10.3390/s23218899"
-  }
+  },
+  "source_archive": {
+    "name": "CGDD_Dissertation_CrossDomain_Updated_Source.zip",
+    "sha256": "09830c7996709086e609dd5e3e30224880feff142c92c7218198eb134a30e34a",
+    "source_files": {
+      "paper_curve_areas.csv": {
+        "path": "data/curve-legends.csv",
+        "sha256": "23d3cde35b4c8db00818f9979532af58301087cf5216b706ffbcb6407e02d5c8"
+      },
+      "paper_transfer_cases.csv": {
+        "path": "data/transfer-case-iou.csv",
+        "sha256": "5de495ab3454a95e8b486b754d78f10faf5504ea4f89441ac94bc78fe2c2dc8f"
+      },
+      "paper_other_tasks.csv": {
+        "path": "data/heterogeneous-task-results.csv",
+        "sha256": "973fcea28785d0d213aaa043e6f77c7fa2396045b85e7f9cf6fa1437f567b05d"
+      },
+      "paper_ablation_cases.csv": {
+        "path": "data/ablation-case-labels.csv",
+        "sha256": "47bde39dcb1ae2ab2f775fc7a72663d4c2a3b4fb99110603cc4436ecfc6e63b4"
+      }
+    }
+  },
+  "derived_reports": "scripts/validate_results.py computes operating points, baseline-to-full gains and single-to-three-stage F1 changes from source CSVs. Derived CSVs are not stored a second time."
 }

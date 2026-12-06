@@ -1,5 +1,5 @@
 {
-  "description": "Author-confirmed settings: grayscale input, 64x64 training and inference patches, batch size 64 for training, 100 epochs, Adam learning rate 0.001, and dropout 0.1. The inference patch size and fixed epoch budget were reconfirmed on 2026-10-12. Remaining settings are documented release defaults unless separately supported by the manuscript; this file is not a recovered historical run configuration.",
+  "description": "CGDD-Net reference configuration: grayscale inputs, 64x64 patches, batch size 64, Adam at 0.001, 100 epochs and dropout 0.1. See docs/data_protocol.md for dataset manifests and inference settings.",
   "model": {
     "in_channels": 1,
     "base_channels": 8,

@@ -14,20 +14,21 @@ from scipy.stats import wilcoxon
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv")
+    p.add_argument("--metric", default="AUC", choices=("AUC", "F1", "ACC", "SE", "SP", "IoU_foreground", "AP", "AUPRC_trapz"))
     p.add_argument("--reference",help="Exact method name for paired tests")
     p.add_argument("--output",default="run_statistics.json")
     args=p.parse_args()
     with open(args.csv,newline="") as f: rows=list(csv.DictReader(f))
     if not rows: raise ValueError("Empty CSV")
-    if not {"method","seed","dataset","AUC"}.issubset(rows[0]): raise ValueError("Missing required columns")
+    if not {"method","seed","dataset",args.metric}.issubset(rows[0]): raise ValueError("Missing required columns")
     grouped={}
     for row in rows:
         key=(row["dataset"],row["method"])
         if row["seed"] in grouped.setdefault(key,{}): raise ValueError("Duplicate seed within a dataset/method")
-        value=float(row["AUC"])
-        if not np.isfinite(value) or not 0<=value<=1: raise ValueError("AUC must be a fraction in [0,1]")
+        value=float(row[args.metric])
+        if not np.isfinite(value) or not 0<=value<=1: raise ValueError(f"{args.metric} must be a fraction in [0,1]")
         grouped[key][row["seed"]]=value
-    output={"unit":"independent training seed","dispersion":"sample standard deviation (ddof=1)","summaries":[],"tests":[]}
+    output={"metric":args.metric,"unit":"independent training seed","dispersion":"sample standard deviation (ddof=1)","summaries":[],"tests":[]}
     for (dataset,method),runs in sorted(grouped.items()):
         values=list(runs.values())
         output["summaries"].append(dict(dataset=dataset,method=method,seeds=sorted(runs),n=len(runs),

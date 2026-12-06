@@ -106,6 +106,43 @@ loss = (
 
 行表示训练集，列表示测试集，带边框的对角线单元格是域内参考值。固定阈值为 0.5 时，DRIVE → CHASE_DB1 的 F1 为 71.44%，反向迁移为 68.94%。
 
+<details>
+<summary>展开 ROC/PR 结果与工作点说明</summary>
+
+| 数据集 | ROC AUC | AUPRC |
+|---|---:|---:|
+| DRIVE | 0.9824 | 0.9231 |
+| CHASE_DB1 | 0.9938 | 0.9504 |
+| STARE | 0.9895 | 0.9369 |
+| HRF | 0.9874 | 0.9084 |
+
+[完整曲线结果](results/paper_curve_areas.csv)包含表 4.9、图 4.7 中的 32 行记录和 64 个面积值。AUPRC 沿用图中定义，不改写为 AP。图 4.8 的 52 个工作点可由对比表的 SE、SP 计算，横纵坐标分别为 `1-SP`、`SE`。
+
+</details>
+
+<details>
+<summary>展开跨域案例和其他分割任务结果</summary>
+
+[跨域案例数据](results/paper_transfer_cases.csv)保存图 4.13–4.16 的 60 个单图 IoU，覆盖五种方法和十二个迁移方向。CGDD-Net 在其中八个所示方向取得最高 IoU；STARE → DRIVE 的 UNet3+ 为 0.6417，CGDD-Net 为 0.6158。单图分数不与测试集平均值混用。[消融图内数值](results/paper_ablation_cases.csv)也单独保存。
+
+| 方法 | Chest-Xray mIoU | mDice | ISIC-2018 mIoU | mDice | CVC-ClinicDB mIoU | mDice |
+|---|---:|---:|---:|---:|---:|---:|
+| U-Net | 0.9303 | 0.9511 | 0.8114 | 0.8298 | 0.7550 | 0.8230 |
+| MultiTrans | 0.9274 | 0.9503 | 0.8133 | 0.8321 | 0.7290 | 0.7940 |
+| TransUNet | 0.9301 | 0.9535 | 0.8175 | 0.8365 | 0.8160 | 0.8900 |
+| DA-TransUNet | 0.9317 | 0.9538 | 0.8278 | 0.8412 | 0.8250 | 0.8950 |
+| CGDD-Net | 0.9337 | 0.9552 | 0.8381 | 0.8563 | 0.8501 | 0.8409 |
+
+[表 5.2 数据](results/paper_other_tasks.csv)保留全部 30 个数值。CVC-ClinicDB 的 mDice 最优、次优分别属于 DA-TransUNet 和 TransUNet，CGDD-Net 的 0.8409 保持原值。这些是不同任务的补充结果，不代表眼底模型的零样本跨任务迁移；协议与指标口径见[结果说明](docs/results.md)。
+
+</details>
+
+```bash
+python scripts/validate_results.py --output-dir reports
+```
+
+该命令校验结果文件，并生成工作点、基线至完整模型增益及单阶段至三阶段 F1 对照，避免重复维护派生表。论文转录数据与本次代码测试、新训练运行的结果分别记录。
+
 ## 使用方法
 
 ```bash
@@ -136,9 +173,9 @@ python evaluate.py \
   --device cuda
 ```
 
-AUC 使用整图重建后的概率图，SE、SP、ACC 和 F1 使用阈值分割后的二值图。提供视野掩码时，仅评估掩码内的像素。未提供掩码时，评估整张图像。对每项指标，先逐图计算，再对具有有效得分的图像取算术平均。仓库可导出逐图指标、概率图、二值预测和运行配置。
+AUC 使用整图重建后的概率图，SE、SP、ACC 和 F1 使用阈值分割后的二值图。提供视野掩码时，仅评估掩码内的像素。未提供掩码时，评估整张图像。对每项指标，先逐图计算，再对具有有效得分的图像取算术平均。评估还输出精确率、FPR、前景/背景 IoU、二分类 mIoU、AP 和梯形积分 PR 面积。追加 `--boundary-metrics` 可计算以像素为单位的 HD95。NPZ 保存 `probability`、`target` 和 `fov`，同时输出二值预测、逐图 CSV、汇总 JSON 和运行配置。具体定义见[指标说明](docs/results.md#metrics-for-new-evaluations)。
 
-作者确认计算使用 NVIDIA H200 141 GB、Python、PyTorch 和 CUDA；本地工作站为 Mac。Mac 的系统不能被直接写为 H200 计算主机的系统；原运行的具体系统及软件版本未在此断言。CPU 自动测试仅验证代码行为，不替代数据集实验。
+论文实验使用 NVIDIA H200 141 GB。CPU 自动测试覆盖网络、数据流程、检查点和指标计算，最近一次代码验证见 [audit_validation.json](docs/audit_validation.json)。
 
 ## 数据与发布
 
@@ -152,12 +189,12 @@ python scripts/profile_model.py --config configs/default.json --batch-size 64 --
 
 该命令明确记录 `64×1×64×64` 的前向输入；安装 `.[profile]` 后追加 `--fvcore`，可输出支持算子的计数、每 patch 归一化结果、工具版本及不支持的算子。`--batch-size 1` 用于单 patch。
 
-学位论文表 4.16 报告 CGDD-Net 有 **1.96 M** 个可训练参数，计算量为 **29.96 GFLOPs**。GDF-Net（16.57 M，44.06 G）、MPS-Net（28.63 M，39.69 G）和 WA-Net（29.47 M，38.68 G）采用相同的输入形状和工具测量。CGDD-Net 的 FLOPs 来自另一份记录。详见[十种模型对照表](results/paper_complexity.csv)、[参数量与 FLOPs 散点图](assets/parameters_flops.pdf)和[仓库计算量记录](docs/profile_measured.json)。
+学位论文表 4.18 报告 CGDD-Net 有 **1.96 M** 个可训练参数，计算量为 **29.96 GFLOPs**。GDF-Net（16.57 M，44.06 G）、MPS-Net（28.63 M，39.69 G）和 WA-Net（29.47 M，38.68 G）采用相同的输入形状和工具测量。CGDD-Net 的 FLOPs 来自另一份记录。详见[十种模型对照表](results/paper_complexity.csv)、[参数量与 FLOPs 散点图](assets/parameters_flops.pdf)和[仓库计算量记录](docs/profile_measured.json)。
 
 [![十种模型的参数量与 FLOPs。CGDD-Net 对应 1.96 M 参数和 29.96 GFLOPs。](assets/parameters_flops.png)](assets/parameters_flops.pdf)
 
 圆点表示 Ma 等人报告的计算量，三角形表示在同一设置下测量的三种模型，菱形表示 CGDD-Net。
 
-`summarize_runs.py` 用于分析多次训练得到的得分。早期论文表 7 以每张重建测试图像的 AUC 为一个观测值，其统计记录和 `scripts/exact_p_bounds.py` 所计算的理论界限见[数据协议](docs/data_protocol.md)。
+`summarize_runs.py` 按数据集和随机种子配对多次训练的结果，默认分析 AUC，使用 `--metric F1` 可分析 F1。输出同时记录所选指标、配对 Wilcoxon 检验和数据集内的 Holm 校正。
 
 仓库许可证、上游工作流归属和第三方许可信息见 `LICENSE`、`NOTICE` 和 `LICENSES/`。

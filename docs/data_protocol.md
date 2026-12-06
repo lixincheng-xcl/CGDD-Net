@@ -13,13 +13,11 @@ Dissertation Table 4.2 gives the training and test counts in original fundus ima
 
 For HRF, Section 3 of Odstrcilik et al., *Retinal vessel segmentation by improved matched filtering: evaluation on a new high-resolution fundus image database*, describes the 60° acquisition used for the 45 segmentation images. The provider also lists a separate 45° image-quality dataset. [Acquisition paper](https://ietresearch.onlinelibrary.wiley.com/doi/10.1049/iet-ipr.2012.0455) · [Dataset page](https://www5.cs.fau.de/research/data/fundus-images/)
 
-The manifest field `fov` points to the binary pixel mask used for evaluation. Appendix A identifies DRIVE images 21–40 as the training set and 01–20 as the test set. For CHASE_DB1, STARE and HRF, the records give split sizes but omit the individual filenames. The historical subject assignments for the paired CHASE_DB1 eyes therefore remain unknown.
+The manifest field `fov` points to the binary pixel mask used for evaluation. The recorded DRIVE protocol identifies DRIVE images 21–40 as the training set and 01–20 as the test set. For CHASE_DB1, STARE and HRF, the records give split sizes but omit the individual filenames. The historical subject assignments for the paired CHASE_DB1 eyes therefore remain unknown.
 
 ## Evidence and original data
 
-Obtain images from the original providers; do not commit images or derivative patches. The previously inspected attachment contained 40 DRIVE, 20 STARE, 28 CHASE_DB1, and 45 HRF originals. DRIVE's supplied training and test directories each contained 20 images. Legacy example scripts selected 15/5 STARE and 21/7 CHASE; these were not records of the actual CGDD-Net experiments. The author-confirmed protocols above take precedence for the manuscript.
-
-New experiments validate original-image and available subject identities before extracting patches. Both CHASE eyes of a child must remain in one partition. HRF contains 15 healthy, 15 diabetic-retinopathy, and 15 glaucoma images. Augmented images are derivatives, not additional independent original observations. The generic generator does not recover historical image membership.
+Obtain images from the original providers; do not commit images or derivative patches. New experiments validate original-image and available subject identities before extracting patches. Both CHASE eyes of a child must remain in one partition. HRF contains 15 healthy, 15 diabetic-retinopathy, and 15 glaucoma images. Augmented images are derivatives, not additional independent original observations. The generic generator does not recover historical image membership.
 
 ## Preprocessing and evaluation
 
@@ -33,7 +31,7 @@ The reference configuration uses one grayscale channel scaled to `[0,1]`, with n
 
 Training uses 64x64 patches, joint horizontal/vertical flips and rotations of image, label and FOV, batch size 64, Adam at 0.001, dropout 0.1, and 100 epochs. Default early stopping is disabled to preserve the fixed training budget. The current entry point changes the patch-sampling seed each epoch. New repository runs use image-disjoint training/validation manifests; their checkpoint-selection records do not redefine historical runs.
 
-At inference, a 64×64 window moves 16 pixels at a time along each axis, with eight windows per mini-batch. For the native image dimensions below, the evaluator uses reflection padding at the right and bottom edges where needed. Dissertation Table A.1 gives the resulting number of windows per image.
+At inference, a 64×64 window moves 16 pixels at a time along each axis, with eight windows per mini-batch. For the native image dimensions below, the evaluator uses reflection padding at the right and bottom edges where needed. The reconstruction grid gives the following number of windows per image.
 
 | Dataset | Padded width × height (pixels) | Horizontal × vertical positions | Windows per image |
 |---|---:|---:|---:|
@@ -44,7 +42,7 @@ At inference, a 64×64 window moves 16 pixels at a time along each axis, with ei
 
 Each fully covered interior pixel receives 16 sigmoid probabilities. Pixels near the edges receive fewer. The evaluator divides each pixel's accumulated probability by its own window count and crops the map to the original image size. AUC uses the cropped probabilities. SE, SP, ACC and F1 use the vessel mask obtained by thresholding at 0.5. Each metric is evaluated inside the supplied FOV or over the full image if the FOV is absent. Each image with a defined value contributes equally to that metric's dataset mean.
 
-The dissertation also reports mIoU and HD95 for the complete model and the seven ablation configurations. HD95 is given as a mean and standard deviation. Section 4.1.4 gives the metric definitions and records which details are unspecified: the classes averaged for mIoU, and the distance unit and directional convention for HD95.
+Evaluation exports explicitly named overlap and PR metrics and can calculate pixel-unit HD95 with `--boundary-metrics`. Definitions, empty-mask handling and the scope of the reported tables are collected in [Results and metrics](results.md). Figure 4.1 illustrates additional CLAHE and gamma views; those transformations are not enabled by the reference configuration.
 
 ## Portable manifest and validation
 
@@ -103,8 +101,10 @@ python scripts/prepare_data.py validate --train my_protocols/STARE/train.json \
 
 Historical reproduction requires the original image IDs and actual checkpoint-selection policy, not merely equal split counts. Generic k-fold generation remains an option for explicitly different new experiments. DRIVE, STARE and HRF use image-level grouping unless validated subject information is supplied.
 
-## Statistical sample-size audit
+## Repeated-run evaluation
 
-Table 7 of the earlier manuscript compared per-image AUC using the Wilcoxon rank-sum test, with 20 images for DRIVE, eight for CHASE_DB1 and ten for STARE. The dissertation comparison tables report descriptive scores. The original per-image AUC vectors for those rank-sum comparisons are unavailable in this release.
-
-`python scripts/exact_p_bounds.py` reports `2 / comb(n1+n2, n1)` under an untied, independent-exchangeable, doubled-tail exact rank-sum model. It is a theoretical diagnostic, not an observed p-value. Equal sample sizes give equal bounds, regardless of the methods' AUCs. The actual raw vectors, ties and computational method are required for recalculation; no exact-method claim is added to the manuscript. `summarize_runs.py` is a separate repeated-training-run analysis utility.
+`scripts/summarize_runs.py` treats one completed training seed as one observation.
+It checks exact seed pairing before the paired Wilcoxon test and applies Holm
+correction over methods compared with the reference within each dataset.
+Per-image scores belong in evaluation exports, not in independent-seed rows.
+Use `--metric F1` to analyse F1 instead of the default AUC.
