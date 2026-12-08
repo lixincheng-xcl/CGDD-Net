@@ -34,3 +34,20 @@ High-Resolution Fundus (HRF) Image Database. Attila Budai, Rüdiger Bock,
 Andreas Maier, Joachim Hornegger and Georg Michelson (2013).
 https://www5.informatik.uni-erlangen.de/research/data/fundus-images/
 https://doi.org/10.1155/2013/154860
+
+Selected dissertation figures
+
+Figures 1.1, 3.1–3.4 and 4.3 come from Xincheng Li's dissertation,
+Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal
+Vessel Segmentation. The gallery links the original figure PDFs. The DRIVE
+preview arranges Figure 4.3 in two rows as in the dissertation.
+
+Figure 1.1 uses fundus photographs and reference annotations from HRF and
+DRIVE. Figure 4.3 shows predictions and enlarged comparisons for one DRIVE
+image. Dataset imagery and annotations retain their original terms.
+
+DRIVE (Digital Retinal Images for Vessel Extraction). Joes Staal,
+Michael D. Abràmoff, Meindert Niemeijer, Max A. Viergever and
+Bram van Ginneken (2004).
+https://drive.grand-challenge.org/
+https://doi.org/10.1109/TMI.2004.825627
