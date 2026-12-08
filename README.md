@@ -32,15 +32,35 @@ At a retinal vessel junction, a thick trunk and a faint side branch can lie just
 
 ## Research contributions
 
-**1. Select vessel features by geometry and scale.** Context-Guided Scale-Adaptive Deformable Encoding (CSDE) combines a fixed convolution grid with attention at learned offsets, so a feature can draw on neighbouring pixels along a bend or fork. Spatially Adaptive Multi-Kernel Gating (SAMG) then assigns weights to its 1×1, 3×3, 5×5 and 7×7 branches at each location. [CSDE diagram](assets/csde.pdf) · [SAMG diagram](assets/samg.pdf) · [Encoder and gates in PyTorch](cgddnet/model.py#L113)
+The full model encodes a fundus patch at five resolutions. E2, E3 and E4 supply a shared detail map to three decoder stages. Two direct skips complement this pathway. E4 supplies deeper context and E1 carries full-resolution features for localization. [Encoder–decoder implementation](cgddnet/model.py#L347)
 
-**2. Build one detail map and reuse it at three resolutions.** Dynamic Cross-Scale Detail Fusion (DCDF) aligns the gated E2, E3 and E4 features at quarter resolution and fuses them into eight channels. D3, D2 and D1 each learn their own projection of that same map for quarter-, half- and full-resolution reconstruction. The decoder also retains a deep E4 skip for context and a shallow E1 skip for localization. [DCDF diagram](assets/dcdf.pdf) · [Fusion and decoder implementation](cgddnet/model.py#L189)
+[![Overall CGDD-Net architecture. The three middle encoder stages feed a shared detail map, and the deep and shallow skips connect E4 and E1 to the decoder.](assets/architecture.png)](assets/architecture.pdf)
 
-[![CGDD-Net architecture. Three encoder features feed a shared detail map, which connects to decoder stages D3, D2 and D1.](assets/architecture.png)](assets/architecture.pdf)
+### CSDE · Adapt sampling to vessel geometry
 
-**3. Test where the decoder needs direct access to detail.** The central ablation keeps the encoder and the construction of the detail map fixed. One configuration sends the map only to D3. The next also supplies D2 and D1, adding 560 trainable parameters in the released implementation. This comparison measures the combined effect of the extra paths, projections and fusion inputs. Separate source-only transfer experiments test how well a model trained on one collection performs on each of the other three. [Ablation configurations](docs/architecture.md#cumulative-ablations) · [Experimental results](#results)
+Context-Guided Scale-Adaptive Deformable Encoding uses two parallel branches. Fixed-grid convolutions capture nearby edges. In the second branch, four attention heads learn offsets from grids with different spacings, allowing them to draw on features along a bend or around a fork. CSDE fuses the two branches and adds their output back to the input. [CSDE implementation](cgddnet/model.py#L113)
+
+[![CSDE splits the input into a local convolution branch and a deformable-attention branch. Their outputs are concatenated, projected and added to the input.](assets/csde.png)](assets/csde.pdf)
+
+### SAMG · Select a receptive field at each location
+
+Spatially Adaptive Multi-Kernel Gating filters each intermediate feature map with 1×1, 3×3, 5×5 and 7×7 kernels. A patch-wide gate and a local gate jointly set the four mixing weights at each location. A thin side branch and its neighbouring trunk can therefore draw on different mixtures of the same filters. [SAMG implementation](cgddnet/model.py#L162)
+
+[![SAMG sends one feature map through four kernel branches. Global and local gates produce four softmax weights at each position for the weighted sum.](assets/samg.png)](assets/samg.pdf)
+
+### DCDF · Share detail across three decoder resolutions
+
+Dynamic Cross-Scale Detail Fusion downsamples the gated E2 features and upsamples E4 to match the E3 grid. It projects all three inputs separately, concatenates them and fuses them into one eight-channel map at quarter resolution. D3, D2 and D1 each learn a projection of that map for quarter-, half- and full-resolution reconstruction. [DCDF implementation](cgddnet/model.py#L189) · [Decoder projections](cgddnet/model.py#L318)
+
+[![DCDF aligns E2, E3 and E4 by downsampling, retaining the original grid and upsampling, respectively. Channel projections and fusion produce one shared detail map.](assets/dcdf.png)](assets/dcdf.pdf)
+
+### Test where the decoder needs direct access to detail
+
+The central ablation keeps the encoder and the construction of the detail map fixed. One configuration sends the map only to D3. The next also supplies D2 and D1, adding 560 trainable parameters in the released implementation. This comparison measures the combined effect of the extra paths, projections and fusion inputs. Separate source-only transfer experiments test how well a model trained on one collection performs on each of the other three. [Ablation configurations](docs/architecture.md#cumulative-ablations) · [Experimental results](#results)
 
 ## Results
+
+[Segmentation examples](#qualitative-comparisons) · [Ablation curves](#which-decoder-stages-benefit-from-direct-detail-guidance) · [Transfer heatmap](#how-well-does-the-model-transfer-to-a-new-dataset)
 
 ### In-domain retinal vessel segmentation
 
@@ -55,13 +75,46 @@ The reported in-domain scores are means over test images. F1, sensitivity, speci
 
 In the four tables comparing CGDD-Net with 13 published methods, it had the highest reported F1 on DRIVE, STARE and HRF. On CHASE_DB1 it ranked third (0.8102), behind DSAE-Net (0.8146) and AttUKAN (0.8134). The source studies used their own evaluation protocols. [Comparison tables and sources](results/paper_comparisons.csv)
 
-[![Ten methods on one DRIVE image, with two enlarged vessel regions for each prediction. CGDD-Net is at bottom right.](assets/qualitative_drive.png)](assets/qualitative_drive.pdf)
+### Qualitative comparisons
 
-**One image from DRIVE.** Green marks correctly detected vessel pixels, red marks missed vessels and yellow marks false positives. The printed scores describe this image. The two magnified regions show how predictions differ near branches.
+Each figure shows ten methods on one image, with the same two regions magnified for every method. In the enlarged error maps, **green** marks correctly detected vessels, **yellow** false positives, **red** missed vessels and **black** true background. Each printed MIoU is the mean of vessel and background IoU on that image. Select a figure to open the full-resolution PDF.
+
+**Model labels.** The figures reproduce the dissertation panels. In all four, the bottom-right panel is labelled “CGDD-Net (Ours)”. Its mask and both crops match archived files named `FSGNet`; the checkpoint that generated them remains unverified. [Figure provenance](docs/figures.md#segmentation-comparisons)
+
+[DRIVE](#drive) · [CHASE_DB1](#chase_db1) · [STARE](#stare) · [HRF](#hrf)
+
+#### DRIVE
+
+Case `01`. The left crop shows a fork. On the right, a thin branch joins a larger trunk. Follow the red pixels to see where a branch drops out of a prediction.
+
+[![DRIVE case 01. Ten vessel masks with magnified error maps of a fork and a thin branch joining a trunk.](assets/qualitative_drive.png)](assets/qualitative_drive.pdf)
+
+#### CHASE_DB1
+
+Case `Image_08L`. The first crop follows a broad, oblique vessel. The second shows a junction between vessels of different widths, where the methods differ along the vessel margins.
+
+[![CHASE_DB1 case Image_08L. Ten vessel masks with the same oblique vessel and mixed-width junction enlarged.](assets/qualitative_chase.png)](assets/qualitative_chase.pdf)
+
+#### STARE
+
+Case `im0162`. The left crop follows a curved vessel. The right crop separates several fine branches, making breaks in their paths easier to see.
+
+[![STARE case im0162. Ten vessel masks with close-ups of a curved vessel and neighbouring fine branches.](assets/qualitative_stare.png)](assets/qualitative_stare.pdf)
+
+#### HRF
+
+Case `09_dr`. The left crop follows a fine branch beside a larger vessel. The right crop shows small offshoots from a main vessel, where red pixels trace missed segments.
+
+[![HRF case 09_dr. Ten vessel masks with two magnified regions showing fine branches adjacent to larger vessels.](assets/qualitative_hrf.png)](assets/qualitative_hrf.pdf)
 
 ### Which decoder stages benefit from direct detail guidance?
 
-The table gives F1 at each step of the cumulative ablation. Comparing the fourth and fifth rows, direct guidance at D2 and D1 increased F1 by **0.43, 1.11, 0.61 and 0.51 percentage points** on DRIVE, CHASE_DB1, STARE and HRF, respectively. [Full ablation records](results/paper_ablation.csv)
+[![F1 across seven cumulative configurations. CHASE_DB1 peaks at 81.97% with three-stage guidance. DRIVE, STARE and HRF peak at the full model.](assets/ablation_f1.png)](assets/ablation_f1.png)
+
+Each line follows one dataset. The vertical axis shows F1 as a percentage. Between the fourth point (DCDF) and the fifth (three-stage guidance), D2 and D1 gain direct access to the shared detail map. F1 rises by **0.43, 1.11, 0.61 and 0.51 percentage points** on DRIVE, CHASE_DB1, STARE and HRF, respectively. [Full ablation records](results/paper_ablation.csv)
+
+<details>
+<summary>F1 for all seven configurations (0–1 scale, column maxima in bold)</summary>
 
 | Cumulative configuration | DRIVE | CHASE_DB1 | STARE | HRF |
 | :--- | ---: | ---: | ---: | ---: |
@@ -73,11 +126,18 @@ The table gives F1 at each step of the cumulative ablation. Comparing the fourth
 | Retain the E4 and E1 direct skips | 0.8314 | 0.8138 | 0.8507 | 0.8105 |
 | Full model with criss-cross attention at D3 | **0.8323** | 0.8102 | **0.8510** | **0.8157** |
 
-Bold marks the highest F1 in each column. On CHASE_DB1, F1 peaked at **0.8197** when all three stages first received guidance. The final two changes increased sensitivity from 0.8532 to 0.8600 and reduced F1 to 0.8102. The reported gains are image-level averages. Their variability across training seeds and their distribution across vessel widths remain open questions.
+</details>
+
+On CHASE_DB1, F1 peaked at 0.8197 when all three stages first received guidance. The final two changes increased sensitivity from 0.8532 to 0.8600 and reduced F1 to 0.8102. The reported gains are image-level averages. Their variability across training seeds and their distribution across vessel widths remain open questions.
 
 ### How well does the model transfer to a new dataset?
 
-Each source-trained model kept its weights, preprocessing and threshold of 0.5 for all three target datasets. Entries are F1 **as a percentage**. Each bold diagonal value gives the target-trained reference on the same test images. [Transfer scores and differences](results/paper_transfer.csv) · [Selected-image comparisons](results/paper_transfer_cases.csv)
+[![Cross-dataset F1 heatmap with training datasets on rows and test datasets on columns. Outlined cells are in-domain references. Training on CHASE_DB1 and testing on DRIVE gives 68.94% F1.](assets/transfer_f1.png)](assets/transfer_f1.png)
+
+Read across a row to follow one trained model. Its weights, preprocessing and threshold of 0.5 stay fixed for all three targets. Each cell gives F1 as a percentage. Compare an off-diagonal cell with the outlined diagonal cell in the **same column** to measure the transfer loss on the same test images. [Transfer scores and differences](results/paper_transfer.csv) · [Selected-image comparisons](results/paper_transfer_cases.csv)
+
+<details>
+<summary>F1 for all twelve transfer directions and four in-domain references (%)</summary>
 
 | Train ↓ / Test → | DRIVE | CHASE_DB1 | STARE | HRF |
 | :--- | ---: | ---: | ---: | ---: |
@@ -85,6 +145,8 @@ Each source-trained model kept its weights, preprocessing and threshold of 0.5 f
 | CHASE_DB1 | 68.94 | **81.02** | 76.61 | 79.06 |
 | STARE | 78.35 | 72.08 | **85.10** | 78.58 |
 | HRF | 79.96 | 74.28 | 83.25 | **81.57** |
+
+</details>
 
 The smallest loss was **1.85 percentage points** from HRF to STARE (83.25% versus 85.10% in-domain). The largest was **14.29 points** from CHASE_DB1 to DRIVE, where sensitivity fell from 84.21% to 55.39%.
 
@@ -163,7 +225,7 @@ python -m pytest -q
 
 ## News
 
-- **9 December 2026** — The figure gallery includes the network diagrams and a ten-method comparison on DRIVE. Each links to its original PDF.
+- **9 December 2026** — The README now shows the CSDE, SAMG and DCDF diagrams, ten-method segmentation examples on all four retinal datasets, the ablation F1 curves and the cross-dataset transfer matrix.
 - **4 October 2026** — The CGDD-Net preprint appeared on arXiv. [Read the paper](https://arxiv.org/abs/2610.05078)
 
 ## Acknowledgements and license
