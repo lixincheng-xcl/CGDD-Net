@@ -1,0 +1,57 @@
+{
+  "checked_at_utc": "2026-12-06T23:46:52.175004+00:00",
+  "base_commit": "5665d6f9d011c201600f5120d1887d81f26bb824",
+  "scope": "CPU software validation; dissertation scores imported separately",
+  "environment": {
+    "python": "3.13.5",
+    "torch": "2.10.0+cpu",
+    "device": "cpu"
+  },
+  "pytest": {
+    "passed": 75,
+    "command": "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest -q"
+  },
+  "synthetic_pipeline": {
+    "status": "passed",
+    "images": 4,
+    "epochs": 2,
+    "command": "python scripts/smoke_test.py"
+  },
+  "resume_checks": [
+    "interrupted vs uninterrupted parameters and history match exactly",
+    "completed early-stopped run remains stopped"
+  ],
+  "legacy_metric_parity_cases": 100,
+  "profile": {
+    "input_shape": [
+      1,
+      1,
+      64,
+      64
+    ],
+    "output_shape": [
+      1,
+      1,
+      64,
+      64
+    ],
+    "trainable_parameters": 1956802
+  },
+  "result_records": {
+    "existing_measured_csvs_unchanged": 6,
+    "curve_values_added": 64,
+    "selected_transfer_iou_added": 60,
+    "other_task_values_added": 30,
+    "selected_ablation_labels_added": 28,
+    "derived_operating_points": 52
+  },
+  "readme_style": "original top-level headings, centered header, badges and existing images preserved",
+  "packaging": "editable install passed without downloading dependencies",
+  "retinal_benchmark_retrained": false,
+  "historical_flops_remeasured": false,
+  "commands": [
+    "python scripts/validate_results.py",
+    "python scripts/profile_model.py --batch-size 1 --height 64 --width 64",
+    "python scripts/summarize_runs.py completed_runs.csv --metric F1 --reference CGDD-Net --output statistics.json"
+  ]
+}

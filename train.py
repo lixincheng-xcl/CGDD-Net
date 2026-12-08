@@ -88,7 +88,8 @@ def main(argv=None):
             writer=csv.DictWriter(f,columns); writer.writeheader(); writer.writerows(existing)
     if not log_path.exists():
         with log_path.open("w",newline="") as f: csv.DictWriter(f,columns).writeheader()
-    for epoch in range(start,opt["epochs"]):
+    stop_epoch = start if opt["early_stopping"] and wait >= opt["early_stopping"] else opt["epochs"]
+    for epoch in range(start,stop_epoch):
         dataset=PatchDataset(train_records,patch_size=opt["patch_size"],
                              patches_per_epoch=opt["patches_per_epoch"],seed=opt["seed"]+epoch,
                              augment=True,preprocessing=cfg["preprocessing"])

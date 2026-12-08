@@ -16,6 +16,8 @@ def main(argv=None):
     p.add_argument("--data-root")
     p.add_argument("--output",required=True)
     p.add_argument("--device",default="auto")
+    p.add_argument("--boundary-metrics", action="store_true",
+                   help="Also compute HD95 in evaluated-image pixels")
     args=p.parse_args(argv)
     output=Path(args.output)
     if output.exists() and any(output.iterdir()): raise FileExistsError("Select an empty evaluation directory")
@@ -25,9 +27,11 @@ def main(argv=None):
     model=CGDDNet(**config["model"]).to(device)
     model.load_state_dict(state["model"])
     records=load_manifest(args.manifest,args.data_root)
-    summary=evaluate_records(model,records,config["preprocessing"],config["inference"],device,output)
+    summary=evaluate_records(model,records,config["preprocessing"],config["inference"],device,output,
+                             boundary_metrics=args.boundary_metrics)
     write_json(output/"evaluation_context.json",{"environment":environment(device),"config":config,
                "checkpoint_sha256":sha256(args.checkpoint),"manifest_sha256":sha256(args.manifest),
+               "boundary_metrics":args.boundary_metrics,
                "training_seed":config["training"]["seed"],"threshold_tuned_on_evaluation_set":False})
     shutil.copy2(args.manifest,output/"evaluation_manifest.json")
     print(summary)

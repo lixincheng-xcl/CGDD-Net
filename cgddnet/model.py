@@ -1,8 +1,6 @@
-"""CGDD-Net implementation of the current manuscript Figures 2--5.
+"""CGDD-Net: CSDE encoding, SAMG gating and shared DCDF detail guidance.
 
-This is a new, configurable implementation, not a reconstruction of an archived
-training checkpoint. See ``docs/architecture.md`` for the explicit choices made
-where the figures leave numerical settings unspecified.
+See ``docs/architecture.md`` for tensor shapes and configurable operators.
 """
 
 from __future__ import annotations

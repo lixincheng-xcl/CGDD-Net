@@ -26,7 +26,7 @@
 
 This repository provides the PyTorch implementation of CGDD-Net. Context-Guided Scale-Adaptive Deformable Encoding (CSDE) combines fixed-grid convolutions with attention at learned sampling locations. Spatially Adaptive Multi-Kernel Gating (SAMG) weights four kernel sizes at each spatial location. Dynamic Cross-Scale Detail Fusion (DCDF) combines features from three encoder stages into one eight-channel map. Three decoder stages each learn a projection of that map as they reconstruct the vessel mask.
 
-[中文说明](README_zh.md) · [Architecture](docs/architecture.md) · [Data protocol](docs/data_protocol.md) · [Release status](docs/release_status.md)
+[中文说明](README_zh.md) · [Architecture](docs/architecture.md) · [Data protocol](docs/data_protocol.md) · [Results and metrics](docs/results.md)
 
 [![CGDD-Net encoder, shared detail map, decoder and direct skip connections](assets/architecture.png)](assets/architecture.png)
 
@@ -76,11 +76,11 @@ python -m pytest -q
 python scripts/smoke_test.py
 ```
 
-The author-confirmed benchmark GPU is NVIDIA H200 141 GB, using Python, PyTorch, and CUDA. The local workstation is a Mac; its operating system is not evidence of the H200 execution host's operating system. Exact historical software versions and compute-host OS are not asserted here. Repository CI and smoke tests check software behavior, not the retinal benchmark scores.
+The reported experiments used an NVIDIA H200 141 GB GPU. CPU CI covers the model, data pipeline, checkpoint handling and metric calculations. Validation commands and the latest local software checks are recorded in [audit_validation.json](docs/audit_validation.json).
 
 ## Data preparation
 
-Obtain DRIVE, STARE, CHASE_DB1, and HRF from their original providers and keep the image data outside the repository. Dataset manifests specify image, label, optional FOV, case ID, and dataset identity. Split validation checks image IDs, original identities, subject identities where available, file paths, and duplicate image content before patch sampling. The author-confirmed experimental protocol is DRIVE `20/20`, CHASE_DB1 `20/8`, STARE `10/10`, and HRF `25/20` (train/test). All STARE experiments used `10/10`; the earlier five-fold description was a writing error, not a change of experiments. Acquisition FOVs are 45°, 30°, 35°, and 60°, respectively; these angles are distinct from pixel-wise FOV masks. Sources and split provenance are recorded in `docs/data_protocol.md`.
+Obtain DRIVE, STARE, CHASE_DB1, and HRF from their original providers and keep the image data outside the repository. Dataset manifests specify image, label, optional FOV, case ID, and dataset identity. Split validation checks image IDs, original identities, subject identities where available, file paths, and duplicate image content before patch sampling. The author-confirmed experimental protocol is DRIVE `20/20`, CHASE_DB1 `20/8`, STARE `10/10`, and HRF `25/20` (train/test). STARE uses the same `10/10` split throughout the reported experiments. Acquisition FOVs are 45°, 30°, 35°, and 60°, respectively; these angles are distinct from pixel-wise FOV masks. Sources and split provenance are recorded in `docs/data_protocol.md`.
 
 ```bash
 python scripts/prepare_data.py inspect --data-root ../datasets
@@ -126,7 +126,7 @@ The reference configuration uses Adam, base learning rate `0.001`, training batc
 
 Inference uses overlapping `64x64` patches with stride `16`; the inference mini-batch default remains `8`. Each patch output is converted from logits to probabilities with sigmoid. Overlapping probabilities are averaged to reconstruct the full-image map before applying threshold `0.5`.
 
-AUC uses the reconstructed probability map. SE, SP, ACC and F1 use its thresholded prediction. The evaluator scores pixels inside the supplied field-of-view mask, or across the whole image when no mask is supplied. Each image with a defined score contributes equally to that metric's mean. The evaluator exports per-image metrics and probability maps when requested.
+AUC uses the reconstructed probability map. SE, SP, ACC and F1 use its thresholded prediction. The evaluator scores pixels inside the supplied field-of-view mask, or across the whole image when no mask is supplied. Each image with a defined score contributes equally to that metric's mean. Evaluation also reports precision, FPR, foreground/background IoU, binary-class mIoU, AP and trapezoidal PR area under explicit definitions. Add `--boundary-metrics` to compute HD95 in pixel units. Each saved NPZ contains `probability`, `target` and `fov`, alongside a binary PNG, per-image CSV and summary JSON. See [metric definitions](docs/results.md#metrics-for-new-evaluations).
 
 ## Loss function
 
@@ -170,6 +170,45 @@ Across the [twelve source-only transfers](results/paper_transfer.csv), F1 fell b
 
 Rows identify the training dataset and columns the test dataset. Outlined cells are the in-domain references. At the same threshold of 0.5, DRIVE → CHASE_DB1 scored 71.44% F1 and CHASE_DB1 → DRIVE scored 68.94%.
 
+<details>
+<summary>View ROC/PR results and reported operating points</summary>
+
+| Dataset | ROC AUC | AUPRC |
+|---|---:|---:|
+| DRIVE | 0.9824 | 0.9231 |
+| CHASE_DB1 | 0.9938 | 0.9504 |
+| STARE | 0.9895 | 0.9369 |
+| HRF | 0.9874 | 0.9084 |
+
+[All 32 method/dataset rows](results/paper_curve_areas.csv) reproduce Table 4.9 and Figure 4.7, including 64 printed areas. AUPRC retains the figure's label; it is not relabelled as average precision. The 52 operating points in Figure 4.8 are derived from the reported SE/SP columns as `(1 - SP, SE)`.
+
+</details>
+
+<details>
+<summary>View selected cross-domain cases and additional segmentation tasks</summary>
+
+[Figures 4.13–4.16](results/paper_transfer_cases.csv) contribute 60 selected-image IoUs for five methods over twelve transfer directions. CGDD-Net has the largest displayed IoU in eight directions. For STARE → DRIVE, UNet3+ scores 0.6417 and CGDD-Net scores 0.6158. These case scores are distinct from the dataset means in the transfer matrix above. [Displayed ablation case labels](results/paper_ablation_cases.csv) are likewise kept separate from dataset-level ablations.
+
+| Method | Chest-Xray mIoU | mDice | ISIC-2018 mIoU | mDice | CVC-ClinicDB mIoU | mDice |
+|---|---:|---:|---:|---:|---:|---:|
+| U-Net | 0.9303 | 0.9511 | 0.8114 | 0.8298 | 0.7550 | 0.8230 |
+| MultiTrans | 0.9274 | 0.9503 | 0.8133 | 0.8321 | 0.7290 | 0.7940 |
+| TransUNet | 0.9301 | 0.9535 | 0.8175 | 0.8365 | 0.8160 | 0.8900 |
+| DA-TransUNet | 0.9317 | 0.9538 | 0.8278 | 0.8412 | 0.8250 | 0.8950 |
+| CGDD-Net | 0.9337 | 0.9552 | 0.8381 | 0.8563 | 0.8501 | 0.8409 |
+
+[Table 5.2 data](results/paper_other_tasks.csv) retain all 30 supplied values. CGDD-Net's CVC-ClinicDB mDice is 0.8409, below DA-TransUNet and TransUNet. These are additional task results, not zero-shot transfer from a retinal model. Definitions and available protocol records are listed in [Results and metrics](docs/results.md).
+
+</details>
+
+Validate the reported tables and export derived views without maintaining duplicate CSVs:
+
+```bash
+python scripts/validate_results.py --output-dir reports
+```
+
+This exports operating points, baseline-to-full gains and the single-to-three-stage F1 comparison. Reported numbers are transcribed from the dissertation; local software tests and newly executed runs are recorded separately.
+
 ## Profiling and statistics
 
 ```bash
@@ -178,7 +217,7 @@ python scripts/profile_model.py --config configs/default.json --batch-size 64 --
 
 The command records an explicit `64x1x64x64` forward-pass input and the measured parameter count. Add `--fvcore` after installing `.[profile]` to report supported-operator estimates, per-patch normalization, tool versions, and unsupported operations. Use `--batch-size 1` to profile a single patch.
 
-Dissertation Table 4.16 reports **1.96 M** trainable parameters and **29.96 GFLOPs** for CGDD-Net. GDF-Net (16.57 M, 44.06 G), MPS-Net (28.63 M, 39.69 G) and WA-Net (29.47 M, 38.68 G) were profiled with the same input shape and tool. The CGDD-Net FLOP count comes from a separate record. See the [ten-model comparison](results/paper_complexity.csv), [parameter and FLOP plot](assets/parameters_flops.pdf) and [repository profiling log](docs/profile_measured.json).
+Dissertation Table 4.18 reports **1.96 M** trainable parameters and **29.96 GFLOPs** for CGDD-Net. GDF-Net (16.57 M, 44.06 G), MPS-Net (28.63 M, 39.69 G) and WA-Net (29.47 M, 38.68 G) were profiled with the same input shape and tool. The CGDD-Net FLOP count comes from a separate record. See the [ten-model comparison](results/paper_complexity.csv), [parameter and FLOP plot](assets/parameters_flops.pdf) and [repository profiling log](docs/profile_measured.json).
 
 [![Reported FLOPs versus parameter count for ten models. CGDD-Net is at 1.96 million parameters and 29.96 GFLOPs.](assets/parameters_flops.png)](assets/parameters_flops.pdf)
 
@@ -191,7 +230,7 @@ python scripts/summarize_runs.py completed_runs.csv \
   --reference CGDD-Net --output statistics.json
 ```
 
-`summarize_runs.py` analyses scores from repeated training runs. For the earlier manuscript’s Table 7, the observation was one reconstructed test image’s AUC. The [data protocol](docs/data_protocol.md) documents that analysis and the theoretical sample-size bounds computed by `scripts/exact_p_bounds.py`.
+`summarize_runs.py` pairs independent runs by dataset and seed. It defaults to AUC; use `--metric F1` for F1. The selected metric, paired Wilcoxon test and within-dataset Holm correction are recorded in the output.
 
 ## Reproducibility records
 

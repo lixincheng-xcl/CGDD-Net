@@ -1,6 +1,2 @@
-# Install the CUDA-compatible torch build first using the official PyTorch selector.
-torch>=2.2
-numpy>=1.24
-Pillow>=9.1
-scikit-learn>=1.2
-scipy>=1.10
+# Dependency versions are maintained in pyproject.toml.
+-e .
