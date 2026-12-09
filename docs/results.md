@@ -32,11 +32,22 @@ The 60 cross-domain image values do not replace the twelve dataset means. Eight
 of the twelve displayed transfer cases have the largest IoU for CGDD-Net; the
 other four favour U-Net or UNet3+. This is a description of the shown cases.
 
-The four curve panels report AUPRC, not AP. Their interpolation and aggregation
-settings are not supplied, so the values retain their original label. Likewise,
-the class set of historical mIoU and the directional/unit convention of historical
-HD95 are not reconstructed from rounded summaries. The explicit evaluation
-fields below make these choices identifiable in new experiments.
+Table 4.4 reports unweighted image means for vessel F1 (equivalent to vessel
+Dice), sensitivity, specificity, accuracy and ROC AUC. The README derives the
+false-positive and false-negative rates by subtracting the reported specificity
+and sensitivity, respectively, from one. The historical records omit the class
+set and image weighting for mIoU, and the distance unit and directional convention
+for HD95. The table gives HD95 as mean ± standard deviation.
+
+The ROC and PR curves in Figure 4.7 were constructed to illustrate the reported
+operating points and ROC AUC values. The source archive
+(`Fig.9_ROC_Curve_Figures.drawio`, page `拟合说明`, and
+`Curve_Figures_fitted_points.csv`) identifies the curve points as simulated.
+It estimates precision from the fitted true- and false-positive rates and vessel
+prevalence, then integrates over recall. All 32 AUPRC entries in
+[the curve-area table](../results/paper_curve_areas.csv) match that derived area
+to four decimal places. For a new checkpoint, the evaluator computes AP and
+trapezoidal PR area from its per-pixel probabilities.
 
 Table 5.2 contains results for Chest-Xray, ISIC-2018 and CVC-ClinicDB, rather than
 zero-shot retinal transfer. Task-specific split/training records and the mIoU/

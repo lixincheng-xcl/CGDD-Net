@@ -2,7 +2,7 @@
   "provenance": "Transcribed from Chapter 4 of Xincheng Li's dissertation, Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation.",
   "generated_by_this_release": false,
   "indomain_and_ablation_units": "SE, SP, ACC, F1, AUC and mIoU are fractions. HD95_mean and HD95_sd give the reported boundary-distance mean and standard deviation; the distance unit was not recorded.",
-  "metric_aggregation": "SE, SP, ACC, F1 and AUC in dataset-summary tables use unweighted image-wise means. The recorded mIoU class set, HD95 directional convention and curve-area aggregation are unspecified. Evaluation code exports explicitly named metrics for new runs.",
+  "metric_aggregation": "SE, SP, ACC, F1 and AUC in dataset-summary tables use unweighted image-wise means. The historical mIoU class set and image weights, and the HD95 unit and directional convention, are unspecified. Table 4.9 AUPRC values are derived from fitted curves. Evaluation code exports explicitly named metrics for new runs.",
   "transfer_units": "percent",
   "transfer_delta_units": "Signed percentage points in *_delta_pp columns of paper_transfer.csv. Each delta equals the source-trained score minus the target-trained score on the same target images, with a fixed threshold of 0.5 for binary predictions.",
   "manuscript_model": {
@@ -74,7 +74,7 @@
     "paper_transfer.csv": "Dissertation Table 4.16: source-only dataset scores (%) and signed differences (percentage points) for twelve directions.",
     "paper_sensitivity.csv": "Dissertation Table 4.17. CHASE_DB1 accuracy (fraction) as dropout, patch batch size or learning rate varies. The default configuration appears in each sweep. The archived experiment records omit the validation split and checkpoint-selection rule.",
     "paper_complexity.csv": "Dissertation Table 4.18. AUC and F1 are percentages, parameters are in millions and FLOPs are in billions. score_source and cost_source apply separately. 'unspecified' means the cited study did not identify the test dataset for that score.",
-    "paper_curve_areas.csv": "Table 4.9 and Figure 4.7: 32 method/dataset rows; ROC AUC and AUPRC as printed, without assuming AP or a particular interpolation rule.",
+    "paper_curve_areas.csv": "Table 4.9 and Figure 4.7 give 32 method/dataset rows. ROC AUC is the reported value used as a fit target. All AUPRC labels match derived_auprc in Curve_Figures_fitted_points.csv to four decimals. The fitting notes in Fig.9_ROC_Curve_Figures.drawio describe PR reconstruction from fitted ROC points and estimated vessel prevalence.",
     "paper_transfer_cases.csv": "Figures 4.13–4.16: 60 selected-image IoU values (12 directions, 5 methods). These are case-level scores, not dataset averages.",
     "paper_other_tasks.csv": "Table 5.2 and Figure 5.2: 30 supplied mIoU/mDice values for five methods and three tasks. Task-specific training/split records were not supplied; these are not retinal zero-shot transfer scores.",
     "paper_ablation_cases.csv": "Figures 4.9–4.12: 28 displayed single-case MIoU labels. Source paths refer to the dissertation archive. Distinct from dataset summaries in paper_ablation.csv."

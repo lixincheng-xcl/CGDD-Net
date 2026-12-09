@@ -64,14 +64,29 @@ The central ablation keeps the encoder and the construction of the detail map fi
 
 ### In-domain retinal vessel segmentation
 
-The reported in-domain scores are means over test images. F1, sensitivity, specificity and accuracy use a vessel threshold of 0.5 inside the field of view. ROC AUC uses the vessel probabilities. [Dataset-level records](results/paper_results.csv) · [Metric definitions](docs/results.md)
+The seven metrics below reproduce dissertation Table 4.4. F1, sensitivity, specificity and accuracy use a threshold of 0.5 within the retinal field of view. ROC AUC uses continuous vessel probabilities. Each test image has equal weight for these five metrics. Arrows indicate the preferred direction. [Dataset-level results](results/paper_results.csv)
 
-| Dataset | F1 | ROC AUC | Sensitivity | Specificity | Accuracy |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| DRIVE | 0.8323 | 0.9824 | 0.8421 | 0.9768 | 0.9704 |
-| CHASE_DB1 | 0.8102 | 0.9938 | 0.8600 | 0.9815 | 0.9752 |
-| STARE | 0.8510 | 0.9895 | 0.8661 | 0.9812 | 0.9775 |
-| HRF | 0.8157 | 0.9874 | 0.8362 | 0.9823 | 0.9711 |
+| Metric | DRIVE | CHASE_DB1 | STARE | HRF |
+| :--- | ---: | ---: | ---: | ---: |
+| Vessel F1 (Dice) ↑ | 0.8323 | 0.8102 | 0.8510 | 0.8157 |
+| Mean IoU (mIoU) ↑ | 0.7128 | 0.6810 | 0.7406 | 0.6888 |
+| Sensitivity (recall) ↑ | 0.8421 | 0.8600 | 0.8661 | 0.8362 |
+| Specificity ↑ | 0.9768 | 0.9815 | 0.9812 | 0.9823 |
+| Accuracy ↑ | 0.9704 | 0.9752 | 0.9775 | 0.9711 |
+| ROC AUC ↑ | 0.9824 | 0.9938 | 0.9895 | 0.9874 |
+| HD95 ↓ (mean ± SD) | 3.48 ± 1.88 | 10.40 ± 3.70 | 3.52 ± 2.49 | 3.76 ± 1.93 |
+
+HD95 measures the 95th-percentile distance between predicted and reference vessel boundaries. The historical records leave the HD95 distance unit and directional convention unspecified, as well as the class set and image weighting used for mIoU. [Metric definitions](docs/results.md)
+
+**Error rates and precision–recall area**
+
+| Derived metric | DRIVE | CHASE_DB1 | STARE | HRF |
+| :--- | ---: | ---: | ---: | ---: |
+| False-positive rate ↓ (1 − specificity) | 0.0232 | 0.0185 | 0.0188 | 0.0177 |
+| False-negative rate ↓ (1 − sensitivity) | 0.1579 | 0.1400 | 0.1339 | 0.1638 |
+| AUPRC ↑ (fitted estimate) | 0.9231 | 0.9504 | 0.9369 | 0.9084 |
+
+At the 0.5 threshold, the false-positive rate is the fraction of background pixels marked as vessels, and the false-negative rate is the fraction of vessel pixels missed. The AUPRC values in Table 4.9 were estimated from fitted ROC curves and dataset-specific vessel prevalence. Average precision (AP) from a new checkpoint can be computed from its saved probabilities. [Curve-area records](results/paper_curve_areas.csv) · [Evaluation outputs](docs/results.md#metrics-for-new-evaluations)
 
 In the four tables comparing CGDD-Net with 13 published methods, it had the highest reported F1 on DRIVE, STARE and HRF. On CHASE_DB1 it ranked third (0.8102), behind DSAE-Net (0.8146) and AttUKAN (0.8134). The source studies used their own evaluation protocols. [Comparison tables and sources](results/paper_comparisons.csv)
 
@@ -152,7 +167,6 @@ The smallest loss was **1.85 percentage points** from HRF to STARE (83.25% versu
 
 ### Further experiments
 
-- **Detection at the operating threshold.** At 0.5, CGDD-Net detected 83.62–86.61% of vessel pixels on average across images in each dataset. The corresponding false-positive rates ranged from 1.77% to 2.32%. The repository also records reported ROC and precision–recall areas for eight methods on the four datasets. [Reported areas](results/paper_curve_areas.csv) · [Metric notes](docs/results.md)
 - **Sensitivity to training settings.** On CHASE_DB1, accuracy ranged from 0.9722 to 0.9752 when varying dropout, patch batch size or learning rate one at a time. The reference settings were 0.1, 64 and 0.001. [Sweep results](results/paper_sensitivity.csv)
 - **Computational cost.** The full network has 1.96M trainable parameters. The dissertation reports 29.96 GFLOPs for CGDD-Net from a separate profiling run. The comparison table identifies the source of each cost estimate. [Model profiles](results/paper_complexity.csv)
 - **Other segmentation tasks.** The dissertation also reports task-specific experiments on Chest-Xray, ISIC-2018 and CVC-ClinicDB. The accompanying table lists mIoU and mDice for five methods. The original task splits and metric averaging rules are unavailable. [Additional task results](results/paper_other_tasks.csv) · [Metric notes](docs/results.md)
