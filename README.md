@@ -40,6 +40,7 @@ Page numbers follow the dissertation’s printed pagination.
 | Chapter 1, Figure 1.1 and Section 1.5 (pp. 4–6) | [Vessel examples and the motivation for shared detail guidance](docs/figures.md#retinal-vessel-challenges) |
 | Chapter 3, Sections 3.2–3.6 (pp. 18–24) | [Architecture and module diagrams, Figures 3.1–3.4](docs/figures.md#architecture) · [PyTorch model](cgddnet/model.py) |
 | Chapter 4, Table 4.4 (p. 35) and Figures 4.3–4.6 (pp. 37–40) | [In-domain metrics](results/paper_results.csv) · [Four qualitative comparisons](docs/figures.md#segmentation-comparisons) |
+| Chapter 4, Tables 4.5–4.8 (pp. 37–40) | [CGDD-Net and 13 published methods on DRIVE, CHASE_DB1, STARE and HRF](#comparisons-with-published-methods) |
 | Chapter 4, Tables 4.10–4.14 (pp. 44–48) and Table 4.16 (p. 50) | [Seven-stage ablation and the one-to-three-stage comparison](results/paper_ablation.csv) · [Twelve cross-dataset transfers](results/paper_transfer.csv) |
 | Chapter 5, Table 5.2 (p. 67) | [Additional segmentation tasks and their reported metrics](results/paper_other_tasks.csv) |
 
@@ -55,11 +56,15 @@ Context-Guided Scale-Adaptive Deformable Encoding uses two parallel branches. Fi
 
 [![CSDE splits the input into a local convolution branch and a deformable-attention branch. Their outputs are concatenated, projected and added to the input.](assets/csde.png)](assets/csde.pdf)
 
+Replacing the convolutional encoder blocks with CSDE raised F1 on all four datasets. On DRIVE, sensitivity rose from 0.7537 to 0.7974 (+4.37 percentage points). On HRF, F1 rose from 0.7755 to 0.7862 even as sensitivity fell from 0.8071 to 0.7999. [Per-dataset F1 changes](#module-ablation-results)
+
 ### SAMG · Select a receptive field at each location
 
 Spatially Adaptive Multi-Kernel Gating filters each intermediate feature map with 1×1, 3×3, 5×5 and 7×7 kernels. A patch-wide gate and a local gate jointly set the four mixing weights at each location. A thin side branch and its neighbouring trunk can therefore draw on different mixtures of the same filters. [SAMG implementation](cgddnet/model.py#L162)
 
 [![SAMG sends one feature map through four kernel branches. Global and local gates produce four softmax weights at each position for the weighted sum.](assets/samg.png)](assets/samg.pdf)
+
+The first SAMG configuration gated E3 alone and projected its features into D3. This combination recovered a larger fraction of vessel pixels on every dataset. STARE showed the largest sensitivity gain, from 0.7965 to 0.8431 (+4.66 points), along with a 1.02-point F1 gain and a 0.71-point drop in specificity. [Per-dataset F1 changes](#module-ablation-results)
 
 ### DCDF · Share detail across three decoder resolutions
 
@@ -67,13 +72,26 @@ Dynamic Cross-Scale Detail Fusion downsamples the gated E2 features and upsample
 
 [![DCDF aligns E2, E3 and E4 by downsampling, retaining the original grid and upsampling, respectively. Channel projections and fusion produce one shared detail map.](assets/dcdf.png)](assets/dcdf.pdf)
 
+Adding the gated E2 and E4 features and fusing them with E3 raised ROC AUC on every dataset while D3 was still the only decoder stage receiving guidance. F1 rose on DRIVE, CHASE_DB1 and HRF. On STARE, ROC AUC rose from 0.9817 to 0.9859, while F1 at the 0.5 threshold fell from 0.8373 to 0.8363. [Per-dataset F1 changes](#module-ablation-results)
+
 ### Test where the decoder needs direct access to detail
 
 The central ablation keeps the encoder and the construction of the detail map fixed. One configuration sends the map only to D3. The next also supplies D2 and D1, adding 560 trainable parameters in the released implementation. This comparison measures the combined effect of the extra paths, projections and fusion inputs. Separate source-only transfer experiments test how well a model trained on one collection performs on each of the other three. [Ablation configurations](docs/architecture.md#cumulative-ablations) · [Experimental results](#results)
 
+### Module ablation results
+
+Each row gives the change in vessel F1 from the preceding configuration, in **percentage points**. Within a dataset, all configurations used the same partition, training procedure and evaluation rule. Each difference therefore describes the changes introduced together at that step. [Dissertation Tables 4.10–4.14](results/paper_ablation.csv)
+
+| Change from the preceding configuration | DRIVE | CHASE_DB1 | STARE | HRF |
+| :--- | ---: | ---: | ---: | ---: |
+| Convolutional encoder → CSDE | +0.64 | +0.18 | +1.10 | +1.07 |
+| Gate E3 with SAMG and project it into D3 | +0.62 | +0.04 | +1.02 | +0.83 |
+| Add gated E2 and E4 and use DCDF to fuse three scales for D3 | +0.57 | +0.23 | −0.10 | +0.27 |
+| Also send the shared detail map to D2 and D1 | +0.43 | +1.11 | +0.61 | +0.51 |
+
 ## Results
 
-[Segmentation examples](#qualitative-comparisons) · [Ablation curves](#which-decoder-stages-benefit-from-direct-detail-guidance) · [Transfer heatmap](#how-well-does-the-model-transfer-to-a-new-dataset)
+[Published-method comparisons](#comparisons-with-published-methods) · [Segmentation examples](#qualitative-comparisons) · [Module ablation results](#module-ablation-results) · [Ablation curves](#which-decoder-stages-benefit-from-direct-detail-guidance) · [Transfer heatmap](#how-well-does-the-model-transfer-to-a-new-dataset)
 
 ### In-domain retinal vessel segmentation
 
@@ -101,7 +119,99 @@ HD95 measures the 95th-percentile distance between predicted and reference vesse
 
 At the 0.5 threshold, the false-positive rate is the fraction of background pixels marked as vessels, and the false-negative rate is the fraction of vessel pixels missed. The AUPRC values in Table 4.9 were estimated from fitted ROC curves and dataset-specific vessel prevalence. Average precision (AP) from a new checkpoint can be computed from its saved probabilities. [Curve-area records](results/paper_curve_areas.csv) · [Evaluation outputs](docs/results.md#metrics-for-new-evaluations)
 
-In the four tables comparing CGDD-Net with 13 published methods, it had the highest reported F1 on DRIVE, STARE and HRF. On CHASE_DB1 it ranked third (0.8102), behind DSAE-Net (0.8146) and AttUKAN (0.8134). The source studies used their own evaluation protocols. [Comparison tables and sources](results/paper_comparisons.csv)
+### Comparisons with published methods
+
+Dissertation Tables 4.5–4.8 compare CGDD-Net with 13 published methods. The U-Net through AttUKAN rows come from the AttUKAN study, the DSAE-Net row from its original study (Table 3), and the CGDD-Net row from dissertation Table 4.4. [AttUKAN study](https://doi.org/10.1016/j.imavis.2025.105729) · [DSAE-Net study](https://doi.org/10.3390/jimaging11090306) · [Scores and source table for each row](results/paper_comparisons.csv)
+
+The studies used different test sets. On CHASE_DB1, CGDD-Net, AttUKAN and DSAE-Net used 8, 14 and 6 test images, respectively. On HRF, CGDD-Net used 20 and AttUKAN used 15. DSAE-Net used five-fold cross-validation on DRIVE. The rankings below use the scores reported under those protocols.
+
+ACC, SE and SP denote accuracy, sensitivity and specificity. As in the dissertation, rankings cover ACC, SE, SP, F1 and ROC AUC. Bold marks the highest reported score in each of these five columns. The tables also give the reported mIoU and HD95 values. Lower HD95 is better, and ± gives the reported standard deviation. A dash (—) marks a value the source did not report.
+
+[DRIVE](#drive-table-45) · [CHASE_DB1](#chase_db1-table-46) · [STARE](#stare-table-47) · [HRF](#hrf-table-48)
+
+#### DRIVE (Table 4.5)
+
+CGDD-Net ranked first on vessel F1 (0.8323), 0.73 percentage points ahead of AttUKAN (0.8250).
+
+| Method | Year | ACC ↑ | SE ↑ | SP ↑ | F1 ↑ | mIoU ↑ | HD95 ↓ | ROC AUC ↑ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| U-Net | 2015 | 0.9548 | 0.7751 | **0.9812** | 0.8125 | 0.6848 | 4.85 | 0.9764 |
+| AttU-Net | 2018 | 0.9533 | 0.8342 | 0.9710 | 0.8188 | 0.6935 | 4.30 | 0.9653 |
+| U-Net++ | 2018 | 0.9550 | 0.8251 | 0.9743 | 0.8228 | 0.6992 | 4.45 | 0.9779 |
+| DUNet | 2019 | 0.9558 | 0.7970 | 0.9792 | 0.8202 | 0.6956 | 5.68 | 0.9793 |
+| BCDU-Net | 2019 | 0.9539 | 0.7785 | 0.9798 | 0.8104 | 0.6815 | 4.69 | 0.9761 |
+| IterNet | 2020 | 0.9548 | 0.7834 | 0.9801 | 0.8144 | 0.6873 | 4.22 | 0.9754 |
+| CTF-Net | 2020 | 0.9511 | 0.8228 | 0.9701 | 0.8098 | 0.6808 | 4.91 | 0.9755 |
+| DSCNet | 2023 | 0.9511 | 0.8309 | 0.9690 | 0.8114 | 0.6829 | 6.34 | 0.9659 |
+| RollingUNet | 2024 | 0.9549 | 0.8003 | 0.9778 | 0.8178 | 0.6922 | 4.51 | 0.9784 |
+| Mamba-UNet | 2024 | 0.9551 | 0.8048 | 0.9773 | 0.8192 | 0.6941 | 5.57 | 0.9777 |
+| U-KAN | 2024 | 0.9543 | 0.8296 | 0.9728 | 0.8213 | 0.6970 | 5.40 | 0.9779 |
+| AttUKAN | 2025 | 0.9549 | 0.8393 | 0.9721 | 0.8250 | 0.7024 | 4.21 | 0.9795 |
+| DSAE-Net | 2025 | 0.9548 | — | — | 0.8244 | — | 12.12 | 0.9800 |
+| **CGDD-Net** | 2026 | **0.9704** | **0.8421** | 0.9768 | **0.8323** | 0.7128 | 3.48 ± 1.88 | **0.9824** |
+
+#### CHASE_DB1 (Table 4.6)
+
+CGDD-Net ranked third on vessel F1 (0.8102), 0.44 percentage points behind DSAE-Net (0.8146) and 0.32 behind AttUKAN (0.8134). It had the highest reported sensitivity (0.8600) and ROC AUC (0.9938).
+
+| Method | Year | ACC ↑ | SE ↑ | SP ↑ | F1 ↑ | mIoU ↑ | HD95 ↓ | ROC AUC ↑ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| U-Net | 2015 | 0.9627 | 0.7691 | 0.9847 | 0.8048 | 0.6738 | 13.81 | 0.9804 |
+| AttU-Net | 2018 | 0.9630 | 0.7704 | 0.9849 | 0.8060 | 0.6758 | 13.43 | 0.9760 |
+| U-Net++ | 2018 | 0.9616 | 0.7918 | 0.9809 | 0.8046 | 0.6736 | 12.75 | 0.9796 |
+| DUNet | 2019 | 0.9570 | 0.7625 | 0.9790 | 0.7794 | 0.6390 | 23.08 | 0.9632 |
+| BCDU-Net | 2019 | 0.9614 | 0.7674 | 0.9834 | 0.7988 | 0.6654 | 14.43 | 0.9792 |
+| IterNet | 2020 | 0.9634 | 0.7711 | 0.9852 | 0.8080 | 0.6783 | 14.09 | 0.9816 |
+| CTF-Net | 2020 | 0.9549 | 0.6331 | **0.9910** | 0.7365 | 0.5838 | 49.30 | 0.9734 |
+| DSCNet | 2023 | 0.9558 | 0.7975 | 0.9767 | 0.7928 | 0.6572 | 20.73 | 0.9656 |
+| RollingUNet | 2024 | 0.9601 | 0.8000 | 0.9794 | 0.8035 | 0.6722 | 14.79 | 0.9783 |
+| Mamba-UNet | 2024 | 0.9544 | 0.7248 | 0.9803 | 0.7603 | 0.6138 | 23.41 | 0.9625 |
+| U-KAN | 2024 | 0.9620 | 0.7592 | 0.9850 | 0.7996 | 0.6662 | 16.10 | 0.9784 |
+| AttUKAN | 2025 | 0.9631 | 0.8061 | 0.9811 | 0.8134 | 0.6859 | 12.70 | 0.9821 |
+| DSAE-Net | 2025 | 0.9625 | — | — | **0.8146** | — | 22.65 | 0.9856 |
+| **CGDD-Net** | 2026 | **0.9752** | **0.8600** | 0.9815 | 0.8102 | 0.6810 | 10.40 ± 3.70 | **0.9938** |
+
+#### STARE (Table 4.7)
+
+CGDD-Net ranked first on vessel F1 (0.8510), 3.18 percentage points ahead of DSAE-Net (0.8192), the largest F1 lead among the four tables.
+
+| Method | Year | ACC ↑ | SE ↑ | SP ↑ | F1 ↑ | mIoU ↑ | HD95 ↓ | ROC AUC ↑ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| U-Net | 2015 | 0.9620 | 0.7071 | **0.9912** | 0.7874 | 0.6549 | 8.22 | 0.9762 |
+| AttU-Net | 2018 | 0.9641 | 0.7620 | 0.9874 | 0.8099 | 0.6837 | 7.79 | 0.9667 |
+| U-Net++ | 2018 | 0.9628 | 0.7683 | 0.9851 | 0.8036 | 0.6763 | 9.04 | 0.9742 |
+| DUNet | 2019 | 0.9617 | 0.7370 | 0.9881 | 0.7929 | 0.6623 | 8.90 | 0.9780 |
+| BCDU-Net | 2019 | 0.9620 | 0.7257 | 0.9891 | 0.7919 | 0.6605 | 8.00 | 0.9763 |
+| IterNet | 2020 | 0.9620 | 0.7129 | 0.9906 | 0.7895 | 0.6570 | 7.92 | 0.9747 |
+| CTF-Net | 2020 | 0.9592 | 0.7320 | 0.9845 | 0.7793 | 0.6441 | 9.76 | 0.9726 |
+| DSCNet | 2023 | 0.9585 | 0.7784 | 0.9797 | 0.7915 | 0.6573 | 9.97 | 0.9647 |
+| RollingUNet | 2024 | 0.9621 | 0.7401 | 0.9876 | 0.7952 | 0.6648 | 10.71 | 0.9762 |
+| Mamba-UNet | 2024 | 0.9611 | 0.7319 | 0.9875 | 0.7896 | 0.6566 | 9.23 | 0.9787 |
+| U-KAN | 2024 | 0.9617 | 0.7358 | 0.9879 | 0.7926 | 0.6613 | 10.81 | 0.9773 |
+| AttUKAN | 2025 | 0.9643 | 0.7688 | 0.9868 | 0.8114 | 0.6864 | 7.98 | 0.9796 |
+| DSAE-Net | 2025 | 0.9668 | — | — | 0.8192 | — | 27.25 | 0.9873 |
+| **CGDD-Net** | 2026 | **0.9775** | **0.8661** | 0.9812 | **0.8510** | 0.7406 | 3.52 ± 2.49 | **0.9895** |
+
+#### HRF (Table 4.8)
+
+CGDD-Net ranked first on vessel F1 (0.8157), 1.36 percentage points ahead of AttUKAN (0.8021).
+
+| Method | Year | ACC ↑ | SE ↑ | SP ↑ | F1 ↑ | mIoU ↑ | HD95 ↓ | ROC AUC ↑ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| U-Net | 2015 | 0.9645 | 0.7459 | 0.9864 | 0.7919 | 0.6579 | 35.73 | 0.9797 |
+| AttU-Net | 2018 | 0.9642 | 0.7551 | 0.9803 | 0.7934 | 0.6596 | 33.23 | 0.9780 |
+| U-Net++ | 2018 | 0.9639 | 0.7981 | 0.9806 | 0.8013 | 0.6709 | 29.82 | 0.9752 |
+| DUNet | 2019 | 0.9646 | 0.7618 | 0.9849 | 0.7957 | 0.6635 | 33.97 | 0.9799 |
+| BCDU-Net | 2019 | 0.9636 | 0.7510 | 0.9850 | 0.7893 | 0.6543 | 37.56 | 0.9783 |
+| IterNet | 2020 | 0.9639 | 0.7386 | **0.9866** | 0.7882 | 0.6525 | 35.87 | 0.9774 |
+| CTF-Net | 2020 | 0.9549 | 0.6716 | 0.9835 | 0.7301 | 0.5786 | 54.31 | 0.9597 |
+| DSCNet | 2023 | 0.9621 | 0.7673 | 0.9817 | 0.7867 | 0.6513 | 38.27 | 0.9598 |
+| RollingUNet | 2024 | 0.9633 | 0.7950 | 0.9803 | 0.7984 | 0.6667 | 31.69 | 0.9728 |
+| Mamba-UNet | 2024 | 0.9612 | 0.7495 | 0.9827 | 0.7790 | 0.6408 | 41.59 | 0.9638 |
+| U-KAN | 2024 | 0.9640 | 0.7966 | 0.9809 | 0.8014 | 0.6711 | 27.87 | 0.9759 |
+| AttUKAN | 2025 | 0.9645 | 0.7902 | 0.9817 | 0.8021 | 0.6721 | 26.92 | 0.9789 |
+| DSAE-Net | 2025 | 0.9631 | — | — | 0.8012 | — | 126.25 | 0.9790 |
+| **CGDD-Net** | 2026 | **0.9711** | **0.8362** | 0.9823 | **0.8157** | 0.6888 | 3.76 ± 1.93 | **0.9874** |
 
 ### Qualitative comparisons
 
@@ -139,7 +249,7 @@ Case `09_dr`. The left crop follows a fine branch beside a larger vessel. The ri
 
 [![F1 across seven cumulative configurations. CHASE_DB1 peaks at 81.97% with three-stage guidance. DRIVE, STARE and HRF peak at the full model.](assets/ablation_f1.png)](assets/ablation_f1.png)
 
-Each line follows one dataset. The vertical axis shows F1 as a percentage. Between the fourth point (DCDF) and the fifth (three-stage guidance), D2 and D1 gain direct access to the shared detail map. F1 rises by **0.43, 1.11, 0.61 and 0.51 percentage points** on DRIVE, CHASE_DB1, STARE and HRF, respectively. [Full ablation records](results/paper_ablation.csv)
+Each line follows one dataset through seven configurations. The vertical axis shows F1 as a percentage. The fourth and fifth points compare one-stage and three-stage guidance. CHASE_DB1 showed the largest gain at this step, from 0.8086 to 0.8197. [Full ablation records](results/paper_ablation.csv)
 
 <details>
 <summary>F1 for all seven configurations (0–1 scale, column maxima in bold)</summary>
