@@ -1,6 +1,6 @@
 """CGDD-Net: CSDE encoding, SAMG gating and shared DCDF detail guidance.
 
-See ``docs/architecture.md`` for tensor shapes and configurable operators.
+Figure numbers follow the dissertation. See ``docs/architecture.md`` for tensor shapes and operators.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ class DeformableAttentionHead(nn.Module):
     The query is sampled using the center-point offset; keys and values use all
     nine offsets. Offsets are in feature-pixel units. A dense 3x3 predictor
     produces nine (dx, dy) pairs. There is no additional
-    modulation gate: the manuscript's local-attention equation uses softmax.
+    modulation gate: the dissertation's local-attention equation uses softmax.
     """
 
     def __init__(self, channels: int, base_scale: float):
@@ -92,7 +92,7 @@ class DeformableAttentionHead(nn.Module):
         # Pixel centers with align_corners=False also support H=1 or W=1.
         normalizer = query.new_tensor((width, height))
         grid = (positions + 0.5) * (2.0 / normalizer) - 1.0
-        # Figure 3 sends Q through the sampling stage too. The center lattice
+        # Figure 3.2 sends Q through the sampling stage too. The center lattice
         # point supplies one sampled query per output pixel, while all nine
         # points supply keys/values. Each head predicts its own center offset.
         sampled_query = F.grid_sample(
@@ -111,7 +111,7 @@ class DeformableAttentionHead(nn.Module):
 
 
 class CSDE(nn.Module):
-    """Two-branch CSDE including the GELU/BN pointwise block in Figure 3."""
+    """Two-branch CSDE including the GELU/BN pointwise block in Figure 3.2."""
 
     def __init__(self, channels: int, attention_scales: Sequence[float],
                  large_kernel: int = 7, ffn_expansion: float = 2.0):
@@ -160,7 +160,7 @@ class CSDE(nn.Module):
 
 
 class SAMG(nn.Module):
-    """Figure 4: dense multi-kernel CBR branches and global/local scale logits."""
+    """Figure 3.3: dense multi-kernel CBR branches and global/local scale logits."""
 
     def __init__(self, channels: int, global_hidden: int = 8):
         super().__init__()
@@ -172,7 +172,7 @@ class SAMG(nn.Module):
             nn.AdaptiveAvgPool2d(1), nn.Conv2d(channels, global_hidden, 1),
             nn.ReLU(inplace=False), nn.Conv2d(global_hidden, 4, 1),
         )
-        # Figure 4 labels the local intermediate feature with C_s channels.
+        # Figure 3.3 labels the local intermediate feature with C_s channels.
         self.local_gate = nn.Sequential(
             ConvBNReLU(channels, channels, 3), nn.Conv2d(channels, 4, 1)
         )
@@ -254,8 +254,8 @@ class CGDDNet(nn.Module):
         dropout: Spatial dropout after each decoder block.
         attention_scales: Fixed reference-lattice spacings, one per attention head.
         samg_hidden: Width of the global SAMG gating pathway. The local pathway
-            retains the corresponding encoder width, as drawn in Figure 4.
-        ffn_expansion: Hidden/output ratio of the two-PWConv block in Figure 3.
+            retains the corresponding encoder width, as drawn in Figure 3.3.
+        ffn_expansion: Hidden/output ratio of the two-PWConv block in Figure 3.2.
         large_kernel: Odd spatial kernel for the depthwise context operation.
         ablation: One of the seven cumulative configurations in ABLATIONS.
 

@@ -1,7 +1,6 @@
 # CGDD-Net architecture
 
-Implementation details for the encoder, shared detail representation and decoder.
-The table below uses the module-figure numbering in the manuscript.
+Chapter 3 of Xincheng Li’s dissertation, *Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation*, describes the CGDD-Net encoder, shared detail map and decoder. Figure numbers below follow the dissertation. Figures 3.1–3.4 correspond to Figures 2–5 in the related preprint. [Dissertation diagrams](figures.md#architecture) · [Related preprint](https://arxiv.org/abs/2610.05078)
 
 ## Public API and chosen defaults
 
@@ -33,31 +32,29 @@ number of attention heads.
 
 | Figure/component | Computation |
 | --- | --- |
-| Fig. 2 stem | 3x3 Conv, BatchNorm, ReLU; input defaults to one grayscale channel |
+| Fig. 3.1 stem | 3x3 Conv, BatchNorm, ReLU; input defaults to one grayscale channel |
 | Five encoder stages | CSDE at widths C, 2C, 4C, 8C, 16C |
 | Downsampling projection | 2x2 max-pool, stride 2, then 1x1 Conv-BN-ReLU |
-| Fig. 3 convolution branch | Two 3x3 Conv-BN-ReLU blocks |
-| Fig. 3 Q/K/V | Channel LayerNorm, dense 1x1 projection to 3C, depthwise 3x3 refinement, channel split into Q/K/V and heads |
+| Fig. 3.2 convolution branch | Two 3x3 Conv-BN-ReLU blocks |
+| Fig. 3.2 Q/K/V | Channel LayerNorm, dense 1x1 projection to 3C, depthwise 3x3 refinement, channel split into Q/K/V and heads |
 | Deformable local attention | Four heads; nine-point reference lattice per head; spacings 1, 3, 5, 7; predicted 2D offsets; local softmax attention |
 | First attention residual | Concatenate head outputs, dense 1x1 projection, add input |
 | Large-kernel residual | 7x7 depthwise Conv, GELU, BatchNorm, then residual addition |
 | Two-PWConv residual | C to 2C pointwise Conv, GELU, BN; 2C to C pointwise Conv, GELU, BN; residual addition |
 | CSDE branch fusion | Concatenate convolution and attention branches, 3x3 CBR, add input |
-| Fig. 4 SAMG | Four **dense** 1x1/3x3/5x5/7x7 CBR branches; no hidden depthwise replacement |
+| Fig. 3.3 SAMG | Four **dense** 1x1/3x3/5x5/7x7 CBR branches; no hidden depthwise replacement |
 | SAMG global gate | GAP, C_s to 8 pointwise Conv, ReLU, 8 to 4 pointwise Conv |
 | SAMG local gate | C_s to C_s 3x3 CBR, C_s to 4 pointwise Conv |
 | SAMG aggregation | Add global/local logits, softmax over four kernels, channel-shared pixelwise weighted sum |
-| Fig. 5 DCDF | Pool E2 detail, keep E3, resize E4; separately project to C_d, concatenate, 1x1 CBR fusion |
+| Fig. 3.4 DCDF | Pool E2 detail, keep E3, resize E4; separately project to C_d, concatenate, 1x1 CBR fusion |
 | Decoder | Bilinear resize plus channel projection, fusion 1x1 CBR, two 3x3 CBR blocks, spatial dropout |
 | Detail guidance | Reuse DCDF output at D3/D2/D1 after resize and separate projections |
 | Selective skips | Fixed direct E4 and E1 connections; E2/E3 reach the decoder through the detail branch |
 | CCA | Exactly one row/column attention module after D3 fusion and before Decoder 3 |
 | Prediction | Direct 1x1 Conv from D1 to a single logit channel |
 
-`GELU + BN` in Figure 3 is interpreted in the displayed order: convolution,
-GELU, then batch normalization. Both pointwise convolutions are included. The
-CSDE output follows the manuscript residual equation without adding another
-activation after the final addition.
+`GELU + BN` in Figure 3.2 applies convolution, GELU and batch normalization in that order.
+Both pointwise convolutions are included. At the outer residual addition, CSDE returns the sum directly.
 
 ## Numerical assumptions where the diagram is unspecified
 
@@ -66,7 +63,7 @@ activation after the final addition.
   18 offset channels through a 3x3 convolution, initially zero.
 - The query is bilinearly sampled with the offset of the center lattice point;
   keys and values are sampled with all nine offsets. Thus Q, K, and V all pass
-  through deformable sampling as drawn in Figure 3, while each output location
+  through deformable sampling as drawn in Figure 3.2, while each output location
   still has one query. The center point is index 4 in row-major lattice order,
   so its unshifted displacement is zero. The sharing of this center offset with
   the corresponding key/value sample is a documented choice where the figure
@@ -77,7 +74,7 @@ activation after the final addition.
 - The QKV and attention output pointwise projections are dense. The context
   depthwise kernel is 7; the two-PWConv expansion ratio is 2; the global SAMG
   gate width is 8. All of these are explicit constructor settings. The SAMG
-  local hidden width remains C_s, matching Figure 4.
+  local hidden width remains C_s, matching Figure 3.3.
 - CCA uses query/key width `max(C_D3 // 8, 1)`, separately normalized row and
   column attention, and a scalar residual weight initialized to zero. The
   query pixel belongs to each direction. There is no recurrence or extra CCA.
@@ -90,7 +87,7 @@ The network returns the original input height and width. Max-pooling uses
 `ceil_mode=True`; for odd dimensions each stage has `ceil(previous_size / 2)`.
 Upsampling targets the actual saved encoder size. DCDF applies the same ceil
 pooling before channel projection, so its three inputs still align. For input
-dimensions divisible by 16 the stage sizes exactly match Figure 2.
+dimensions divisible by 16 the stage sizes exactly match Figure 3.1.
 
 Batch normalization normally computes batch statistics during training. When
 only one value per channel is available (`B=H=W=1`), it uses existing running
@@ -136,5 +133,4 @@ shape rather than interpreting a patch-batch count as a full-image cost.
 [`profile_measured.json`](profile_measured.json) preserves the existing measured
 operator record, including constructor settings and unsupported operations.
 Optional `--fvcore` output is a supported-operator estimate, not hardware latency.
-The manuscript's 29.96 GFLOPs remains a separate reported value in
-[`paper_complexity.csv`](../results/paper_complexity.csv).
+Dissertation Table 4.18 reports 29.96 GFLOPs for CGDD-Net from a separate profiling run. [Reported model costs](../results/paper_complexity.csv)

@@ -1,34 +1,49 @@
-# CGDD-Net：用于视网膜血管分割的上下文引导动态细节建模网络
+# Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation
+
+<p align="center"><strong>中文译名</strong> · 面向视网膜血管分割的自适应上下文建模与细节引导重建</p>
 
 <p align="center">
-  <a href="https://github.com/lixincheng-xcl"><strong>Xincheng Li</strong></a><sup>1</sup> ·
-  <strong>Xiaoqi Sheng</strong><sup>2</sup> ·
-  <a href="https://github.com/zhangxinyu-xyz"><strong>Xinyu Zhang</strong></a><sup>1</sup><br>
-  <sup>1</sup> 奥克兰大学计算机科学学院<br>
-  <sup>2</sup> 华南理工大学未来技术学院
+  <a href="https://github.com/lixincheng-xcl"><strong>Xincheng Li</strong></a> 著<br>
+  导师 · <a href="https://github.com/zhangxinyu-xyz">Dr. Xinyu Zhang</a><br>
+  奥克兰大学计算机科学学院<br>
+  人工智能硕士（计算机科学）· COMPSCI 792 学位论文 · 2026 年第二学期
 </p>
 <p align="center">
-  <a href="https://arxiv.org/abs/2610.05078"><img src="https://img.shields.io/badge/arXiv-2610.05078-b31b1b" alt="阅读 arXiv 预印本"></a>
+  <a href="https://arxiv.org/abs/2610.05078"><img src="https://img.shields.io/badge/Related_preprint-arXiv_2610.05078-b31b1b" alt="相关合著预印本 arXiv:2610.05078"></a>
   <a href="https://github.com/lixincheng-xcl/CGDD-Net/actions/workflows/ci.yml"><img src="https://github.com/lixincheng-xcl/CGDD-Net/actions/workflows/ci.yml/badge.svg?branch=main" alt="主分支 CPU 测试"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 许可证"></a>
 </p>
 <p align="center">
-  <a href="README.md">English</a> · <a href="#作者贡献">作者贡献</a> · <a href="#研究贡献">研究贡献</a> · <a href="#实验结果">实验结果</a> · <a href="#快速开始">快速开始</a> · <a href="docs/figures.md">论文图集</a> · <a href="#引用">引用</a>
+  <a href="README.md">English</a> · <a href="#论文章节导读">论文章节导读</a> · <a href="#作者贡献">作者贡献</a> · <a href="#研究贡献">研究贡献</a> · <a href="#实验结果">实验结果</a> · <a href="#快速开始">快速开始</a> · <a href="docs/figures.md">论文图集</a> · <a href="#引用">引用</a>
 </p>
+
+本仓库是 Xincheng Li 学位论文的配套项目，提供第 3 章提出的上下文引导动态细节建模网络（**CGDD-Net**）的 PyTorch 实现，以及论文用于评估该网络的图件和数值结果。
 
 ## 作者贡献
 
-**Xincheng Li（第一作者）**提出了 CGDD-Net 的研究构想。在奥克兰大学的学位论文研究中，他独立完成了网络设计与实现，开展实验并分析结果。在三人合著的预印本中，他还负责数据整理、方法验证、图表制作和论文初稿撰写。
+**学位论文。** Xincheng Li 提出 CGDD-Net 的研究构想，独立完成网络设计与实现、实验及结果分析，学位论文导师为 Dr. Xinyu Zhang。论文第 1.5 节“贡献与研究范围”说明了这项分工。
 
-**Xiaoqi Sheng** 负责预印本研究的指导，并参与方法设计与验证。**Xinyu Zhang** 是 Xincheng Li 的学位论文导师，在预印本中参与研究实施、验证与结果分析。三位作者共同审阅并修订了稿件，Xiaoqi Sheng 和 Xinyu Zhang 为通讯作者。[预印本作者贡献声明（CRediT）](https://arxiv.org/html/2610.05078v1#Sx1)
+**相关预印本。** 这项学位研究也是三人合著预印本 *CGDD-Net: Context-Guided Dynamic Detail Modeling for Retinal Vessel Segmentation* 的基础。作者依次为 Xincheng Li、Xiaoqi Sheng 和 Xinyu Zhang。第一作者 Xincheng Li 还负责数据整理、方法验证、制图和初稿撰写。Xiaoqi Sheng 负责预印本研究的指导并参与方法设计与验证。Xinyu Zhang 参与研究实施、验证与结果分析。三位作者共同修订稿件，后两位为通讯作者。[公开预印本](https://arxiv.org/abs/2610.05078) · [作者贡献声明](https://arxiv.org/html/2610.05078v1#Sx1)
 
-## 摘要
+## 学位论文概述
 
-在眼底图像的血管分叉处，粗大的主干和微弱的侧支可能只相隔几个像素。CGDD-Net 关注的是，解码器在逐步恢复图像分辨率时，怎样同时保留识别这两类血管所需的信息。网络学习采样位置和各尺度特征的权重，将融合后的细节图直接送入三个解码阶段。完整模型含 **1,956,802 个可训练参数**。[公开预印本](https://arxiv.org/abs/2610.05078)
+有些细血管在眼底图像中走向可辨，分割掩膜却会在中间出现断点。学位论文考察解码器在恢复较高分辨率时，直接读取中间编码层的特征能否改善血管重建。CGDD-Net 学习在何处采样和选择多大的卷积核，将三个尺度的编码特征融合为一张八通道细节图，供三个解码阶段分别读取。把直接读取细节图的阶段从一个扩展到三个后，四个数据集的 F1 均有提高。完整模型含 **1,956,802 个可训练参数**。[消融实验记录](results/paper_ablation.csv)
 
 <p align="center">
   <a href="assets/challenge.pdf"><img src="assets/challenge.png" width="760" alt="眼底图像和人工标注展示血管分叉、管径变化与低对比度细血管。右图展示三个解码阶段如何接收细节特征。"></a>
 </p>
+
+## 论文章节导读
+
+以下页码采用论文正文的印刷页码。
+
+| 论文位置 | 仓库中的对应材料 |
+| --- | --- |
+| 第 1 章，图 1.1、第 1.5 节（第 4–6 页） | [血管示例与共享细节引导的研究动机](docs/figures.md#retinal-vessel-challenges) |
+| 第 3 章，第 3.2–3.6 节（第 18–24 页） | [图 3.1–3.4：总架构及三个模块](docs/figures.md#architecture) · [PyTorch 网络实现](cgddnet/model.py) |
+| 第 4 章，表 4.4（第 35 页）及图 4.3–4.6（第 37–40 页） | [域内评估指标](results/paper_results.csv) · [四个数据集的分割对比](docs/figures.md#segmentation-comparisons) |
+| 第 4 章，表 4.10–4.14（第 44–48 页）及表 4.16（第 50 页） | [七阶段消融与一阶段、三阶段引导对比](results/paper_ablation.csv) · [十二个方向的跨域迁移](results/paper_transfer.csv) |
+| 第 5 章，表 5.2（第 67 页） | [补充分割任务与评估结果](results/paper_other_tasks.csv) |
 
 ## 研究贡献
 
@@ -240,13 +255,30 @@ python -m pytest -q
 ## 动态
 
 - **2026 年 12 月 9 日**　首页补全了 CSDE、SAMG、DCDF 结构图、四个数据集上的十种方法分割示例、消融 F1 曲线和跨域迁移矩阵。
-- **2026 年 10 月 4 日**　CGDD-Net 预印本发布于 arXiv。[阅读论文](https://arxiv.org/abs/2610.05078)
+- **2026 年 10 月 4 日**　CGDD-Net 预印本发布于 arXiv。[阅读相关预印本](https://arxiv.org/abs/2610.05078)
 
 ## 致谢与许可
 
 训练和评估流程参考了 VesselSeg-Pytorch。本项目软件采用 Apache 2.0 许可证。眼底图像和人工标注的使用条件由各数据集提供方规定。[VesselSeg-Pytorch](https://github.com/lee-zq/VesselSeg-Pytorch) · [软件许可证](LICENSE) · [数据与图件来源](NOTICE)
 
 ## 引用
+
+引用本页的学位研究、图表或章节时，可使用下方的学位论文条目。三人合著预印本另列于其后。[仓库引用信息](CITATION.cff)
+
+### 学位论文
+
+```bibtex
+@mastersthesis{li2026adaptive,
+  author = {Li, Xincheng},
+  title  = {Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation},
+  school = {University of Auckland},
+  type   = {Master of Artificial Intelligence dissertation},
+  year   = {2026},
+  note   = {School of Computer Science, Semester 2}
+}
+```
+
+### 相关 arXiv 预印本
 
 ```bibtex
 @misc{li2026cgddnet,

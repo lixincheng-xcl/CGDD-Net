@@ -2,7 +2,8 @@
 
 ## Reported result files
 
-The CSVs below transcribe the supplied dissertation. `results/provenance.json`
+The CSVs below transcribe Chapters 4 and 5 of Xincheng Li’s University of Auckland dissertation,
+*Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation* (2026). `results/provenance.json`
 records the source archive, source-file checksums, units and table references.
 New checkpoint evaluations are written to the chosen run directory.
 

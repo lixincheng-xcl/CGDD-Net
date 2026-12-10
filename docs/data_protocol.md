@@ -67,13 +67,13 @@ Evaluation exports explicitly named overlap and PR metrics and can calculate pix
 }
 ```
 
-This illustrates the schema, not a manuscript assignment. Paths stay within the selected data root. Root priority is explicit `data_root`, then `CGDD_DATA_ROOT`, then the manifest-relative root. `load_case` returns float32 image `(C,H,W)`, label `(1,H,W)`, and FOV `(1,H,W)` arrays.
+This example illustrates the manifest schema. Paths stay within the selected data root. Root priority is explicit `data_root`, then `CGDD_DATA_ROOT`, then the manifest-relative root. `load_case` returns float32 image `(C,H,W)`, label `(1,H,W)`, and FOV `(1,H,W)` arrays.
 
 `validate_splits` rejects empty sets, missing files, duplicate original identities, overlapping paths/subjects, and exact-byte duplicate image content. CHASE eye identities are also derived from filenames. Retain original IDs for derivatives because no file-name or byte-hash check detects every re-encoding. `splits/protocol_status.json` records protocol provenance and is not a runnable image manifest.
 
 ## Explicitly generate a new protocol
 
-These commands create new experiments, not recovered manuscript runs. Existing manifests are never overwritten.
+These commands generate fresh splits for new experiments. Existing manifests are never overwritten.
 
 ```bash
 python scripts/prepare_data.py inspect --data-root ../datasets

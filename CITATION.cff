@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use CGDD-Net in your research, please cite this software and the accompanying manuscript."
-title: "CGDD-Net: Context-Guided Dynamic Detail Modeling for Retinal Vessel Segmentation"
+message: "Cite Xincheng Li's dissertation when using its methods or results. The software authors and the related arXiv preprint are also listed here."
+title: "CGDD-Net: Companion software for Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation"
 type: software
 authors:
   - family-names: Li
@@ -12,3 +12,31 @@ authors:
     given-names: Xinyu
 repository-code: "https://github.com/lixincheng-xcl/CGDD-Net"
 license: Apache-2.0
+preferred-citation:
+  type: thesis
+  title: "Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation"
+  authors:
+    - family-names: Li
+      given-names: Xincheng
+      orcid: "https://orcid.org/0009-0007-2730-2737"
+  thesis-type: "Master of Artificial Intelligence dissertation"
+  institution:
+    name: University of Auckland
+  department: School of Computer Science
+  year: 2026
+references:
+  - type: article
+    status: preprint
+    title: "CGDD-Net: Context-Guided Dynamic Detail Modeling for Retinal Vessel Segmentation"
+    authors:
+      - family-names: Li
+        given-names: Xincheng
+        orcid: "https://orcid.org/0009-0007-2730-2737"
+      - family-names: Sheng
+        given-names: Xiaoqi
+      - family-names: Zhang
+        given-names: Xinyu
+    journal: arXiv
+    year: 2026
+    doi: "10.48550/arXiv.2610.05078"
+    url: "https://arxiv.org/abs/2610.05078"

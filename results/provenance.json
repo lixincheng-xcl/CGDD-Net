@@ -1,5 +1,5 @@
 {
-  "provenance": "Transcribed from Chapter 4 of Xincheng Li's dissertation, Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation.",
+  "provenance": "Retinal results are transcribed from Chapter 4 of Xincheng Li's dissertation, Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation. The additional segmentation tasks come from Chapter 5, Table 5.2.",
   "generated_by_this_release": false,
   "indomain_and_ablation_units": "SE, SP, ACC, F1, AUC and mIoU are fractions. HD95_mean and HD95_sd give the reported boundary-distance mean and standard deviation; the distance unit was not recorded.",
   "metric_aggregation": "SE, SP, ACC, F1 and AUC in dataset-summary tables use unweighted image-wise means. The historical mIoU class set and image weights, and the HD95 unit and directional convention, are unspecified. Table 4.9 AUPRC values are derived from fitted curves. Evaluation code exports explicitly named metrics for new runs.",

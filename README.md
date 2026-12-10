@@ -1,34 +1,47 @@
-# CGDD-Net: Context-Guided Dynamic Detail Modeling for Retinal Vessel Segmentation
+# Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation
 
 <p align="center">
-  <a href="https://github.com/lixincheng-xcl"><strong>Xincheng Li</strong></a><sup>1</sup> ·
-  <strong>Xiaoqi Sheng</strong><sup>2</sup> ·
-  <a href="https://github.com/zhangxinyu-xyz"><strong>Xinyu Zhang</strong></a><sup>1</sup><br>
-  <sup>1</sup> School of Computer Science, The University of Auckland<br>
-  <sup>2</sup> School of Future Technology, South China University of Technology
+  <a href="https://github.com/lixincheng-xcl"><strong>Xincheng Li</strong></a><br>
+  Supervised by <a href="https://github.com/zhangxinyu-xyz">Dr. Xinyu Zhang</a><br>
+  School of Computer Science, University of Auckland<br>
+  Master of Artificial Intelligence in Computer Science · COMPSCI 792 dissertation · Semester 2, 2026
 </p>
 <p align="center">
-  <a href="https://arxiv.org/abs/2610.05078"><img src="https://img.shields.io/badge/arXiv-2610.05078-b31b1b" alt="Read the arXiv preprint"></a>
+  <a href="https://arxiv.org/abs/2610.05078"><img src="https://img.shields.io/badge/Related_preprint-arXiv_2610.05078-b31b1b" alt="Related three-author preprint on arXiv"></a>
   <a href="https://github.com/lixincheng-xcl/CGDD-Net/actions/workflows/ci.yml"><img src="https://github.com/lixincheng-xcl/CGDD-Net/actions/workflows/ci.yml/badge.svg?branch=main" alt="CPU checks on main"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
 <p align="center">
-  <a href="README_zh.md">简体中文</a> · <a href="#author-contributions">Author contributions</a> · <a href="#research-contributions">Method</a> · <a href="#results">Results</a> · <a href="#quick-start">Quick start</a> · <a href="docs/figures.md">Figure gallery</a> · <a href="#citation">Citation</a>
+  <a href="README_zh.md">简体中文</a> · <a href="#dissertation-guide">Dissertation guide</a> · <a href="#author-contributions">Author contributions</a> · <a href="#research-contributions">Method</a> · <a href="#results">Results</a> · <a href="#quick-start">Quick start</a> · <a href="docs/figures.md">Figure gallery</a> · <a href="#citation">Citation</a>
 </p>
+
+This repository accompanies Xincheng Li’s dissertation. It contains the PyTorch implementation of the **Context-Guided Dynamic Detail Modelling Network (CGDD-Net)** developed in Chapter 3, together with the figures and numerical results used to evaluate it.
 
 ## Author contributions
 
-**Xincheng Li (first author)** conceived CGDD-Net. For his University of Auckland dissertation, he independently designed and implemented the network, conducted the experiments and analysed the results. For the joint preprint, he also curated the data, validated the method, prepared the figures and wrote the first draft.
+**Dissertation.** Xincheng Li conceived CGDD-Net, independently designed and implemented the network, ran the experiments and analysed the results. Dr. Xinyu Zhang supervised the dissertation. Li describes this work in Section 1.5, *Contributions and scope*.
 
-**Xiaoqi Sheng** supervised the research reported in the preprint and contributed to methodology and validation. **Xinyu Zhang**, Li’s dissertation supervisor, contributed to the preprint’s investigation, validation and formal analysis. All three authors reviewed and revised the manuscript. Sheng and Zhang are the corresponding authors. [Published CRediT statement](https://arxiv.org/html/2610.05078v1#Sx1)
+**Related preprint.** The dissertation research also forms the basis of *CGDD-Net: Context-Guided Dynamic Detail Modeling for Retinal Vessel Segmentation*, by Xincheng Li, Xiaoqi Sheng and Xinyu Zhang. As first author, Li also curated the data, validated the method, prepared the figures and wrote the first draft. Sheng contributed supervision, methodology and validation. Zhang contributed investigation, validation and formal analysis. All three revised the preprint. Sheng and Zhang are its corresponding authors. [Preprint](https://arxiv.org/abs/2610.05078) · [CRediT statement](https://arxiv.org/html/2610.05078v1#Sx1)
 
-## Abstract
+## Dissertation overview
 
-At a retinal vessel junction, a thick trunk and a faint side branch can lie just a few pixels apart. CGDD-Net asks how a decoder can retain the evidence for both as it restores image resolution. The network learns where to sample and which spatial scales to combine, then delivers the resulting detail map directly to three decoder stages. The full model has **1,956,802 trainable parameters**. [Preprint](https://arxiv.org/abs/2610.05078)
+A faint retinal vessel can disappear from a segmentation mask even when its course is visible on either side of the gap. The dissertation asks whether the decoder can recover vessel structure more accurately when it can read intermediate encoder features directly at finer resolutions. CGDD-Net learns where to sample and which filter sizes to use, fuses three encoder scales into one eight-channel detail map, and supplies that map to three decoder stages. Extending direct access from one stage to three improved F1 on all four test datasets. The full model has **1,956,802 trainable parameters**. [Ablation records](results/paper_ablation.csv)
 
 <p align="center">
   <a href="assets/challenge.pdf"><img src="assets/challenge.png" width="760" alt="Fundus crops and manual tracings show branching, changes in vessel width and faint vessels. The diagram shows how three decoder stages receive detail guidance."></a>
 </p>
+
+## Dissertation guide
+
+Page numbers follow the dissertation’s printed pagination.
+
+| Where to look in the dissertation | What to inspect in this repository |
+| --- | --- |
+| Chapter 1, Figure 1.1 and Section 1.5 (pp. 4–6) | [Vessel examples and the motivation for shared detail guidance](docs/figures.md#retinal-vessel-challenges) |
+| Chapter 3, Sections 3.2–3.6 (pp. 18–24) | [Architecture and module diagrams, Figures 3.1–3.4](docs/figures.md#architecture) · [PyTorch model](cgddnet/model.py) |
+| Chapter 4, Table 4.4 (p. 35) and Figures 4.3–4.6 (pp. 37–40) | [In-domain metrics](results/paper_results.csv) · [Four qualitative comparisons](docs/figures.md#segmentation-comparisons) |
+| Chapter 4, Tables 4.10–4.14 (pp. 44–48) and Table 4.16 (p. 50) | [Seven-stage ablation and the one-to-three-stage comparison](results/paper_ablation.csv) · [Twelve cross-dataset transfers](results/paper_transfer.csv) |
+| Chapter 5, Table 5.2 (p. 67) | [Additional segmentation tasks and their reported metrics](results/paper_other_tasks.csv) |
 
 ## Research contributions
 
@@ -240,13 +253,30 @@ python -m pytest -q
 ## News
 
 - **9 December 2026** — The README now shows the CSDE, SAMG and DCDF diagrams, ten-method segmentation examples on all four retinal datasets, the ablation F1 curves and the cross-dataset transfer matrix.
-- **4 October 2026** — The CGDD-Net preprint appeared on arXiv. [Read the paper](https://arxiv.org/abs/2610.05078)
+- **4 October 2026** — The CGDD-Net preprint appeared on arXiv. [Read the related preprint](https://arxiv.org/abs/2610.05078)
 
 ## Acknowledgements and license
 
 The training and evaluation workflow builds on VesselSeg-Pytorch. The software is released under Apache 2.0. Fundus images and manual vessel annotations retain their dataset-specific terms. [VesselSeg-Pytorch](https://github.com/lee-zq/VesselSeg-Pytorch) · [License](LICENSE) · [Dataset and figure credits](NOTICE)
 
 ## Citation
+
+Use the dissertation entry for the results and chapter references on this page. The related three-author preprint has its own entry below. [Repository citation metadata](CITATION.cff)
+
+### Dissertation
+
+```bibtex
+@mastersthesis{li2026adaptive,
+  author = {Li, Xincheng},
+  title  = {Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation},
+  school = {University of Auckland},
+  type   = {Master of Artificial Intelligence dissertation},
+  year   = {2026},
+  note   = {School of Computer Science, Semester 2}
+}
+```
+
+### Related arXiv preprint
 
 ```bibtex
 @misc{li2026cgddnet,

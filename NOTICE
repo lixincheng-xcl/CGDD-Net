@@ -6,21 +6,21 @@ https://github.com/lee-zq/VesselSeg-Pytorch
 The supplied upstream project is licensed under the Apache License, Version 2.0;
 a copy is included in LICENSE.
 
-Changes in this release: CGDD-Net architecture matching the supplied manuscript
-diagrams, explicit split manifests, image/subject leakage checks, normalized
+This release includes the CGDD-Net architecture described in dissertation
+Figures 3.1–3.4, explicit split manifests, image/subject leakage checks, normalized
 inputs, masked binary cross entropy, linear warmup and cosine restarts, portable
 run configuration, checkpoint/resume support, and reproducibility utilities.
 
 The upstream retinal image datasets are not included and are not licensed by
 this software license. Obtain them from their original providers.
-The manuscript's reported benchmark scores are author-supplied results, not
-measurements produced by the repository's synthetic smoke tests.
+The benchmark tables reproduce results reported in the dissertation. The
+repository uses synthetic data for software smoke tests.
 
-README illustration: assets/qualitative_examples.png
+Figure gallery illustration (assets/qualitative_examples.png)
 
-Prediction panels by Xincheng Li. The paired manual reference masks are
-cropped from the same regions shown in dissertation Figures 4.3 and 4.5
-and enlarged for display. The reference masks are licensed under
+Prediction panels by Xincheng Li. The paired reference masks are enlarged
+crops from CHASE_DB1 and HRF. Dissertation Figures 4.4 and 4.6 present
+the corresponding dataset comparisons. The reference masks are licensed under
 Creative Commons Attribution 4.0 International:
 https://creativecommons.org/licenses/by/4.0/
 

@@ -1,6 +1,6 @@
-# CGDD-Net figures
+# CGDD-Net dissertation figures
 
-The numbered figures come from Xincheng Li’s dissertation, *Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation*. Select a preview to open the original PDF.
+The figures use the numbering in Xincheng Li’s 2026 University of Auckland dissertation, *Adaptive Context Modelling and Detail-Guided Reconstruction for Retinal Vessel Segmentation*. Select a preview to open the original PDF.
 
 ## Retinal vessel challenges
 
