@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
 <p align="center">
-  <a href="README_zh.md">简体中文</a> · <a href="#dissertation-guide">Dissertation guide</a> · <a href="#author-contributions">Author contributions</a> · <a href="#research-contributions">Method</a> · <a href="#results">Results</a> · <a href="#quick-start">Quick start</a> · <a href="docs/figures.md">Figure gallery</a> · <a href="#citation">Citation</a>
+  <a href="README_zh.md">简体中文</a> · <a href="#dissertation-guide">Dissertation guide</a> · <a href="#author-contributions">Author contributions</a> · <a href="#research-contributions">Method</a> · <a href="#training-setup">Training setup</a> · <a href="#results">Results</a> · <a href="#quick-start">Quick start</a> · <a href="docs/figures.md">Figure gallery</a> · <a href="#citation">Citation</a>
 </p>
 
 This repository accompanies Xincheng Li’s dissertation. It contains the PyTorch implementation of the **Context-Guided Dynamic Detail Modelling Network (CGDD-Net)** developed in Chapter 3, together with the figures and numerical results used to evaluate it.
@@ -88,6 +88,26 @@ Each row gives the change in vessel F1 from the preceding configuration, in **pe
 | Gate E3 with SAMG and project it into D3 | +0.62 | +0.04 | +1.02 | +0.83 |
 | Add gated E2 and E4 and use DCDF to fuse three scales for D3 | +0.57 | +0.23 | −0.10 | +0.27 |
 | Also send the shared detail map to D2 and D1 | +0.43 | +1.11 | +0.61 | +0.51 |
+
+## Training setup
+
+Table 4.3 (p. 32) gives the settings for the retinal experiments. The same Adam optimiser trained the full network for 100 epochs. The two phases below describe how its learning rate changed during that run.
+
+| Setting | CGDD-Net |
+| :--- | :--- |
+| GPU | NVIDIA H200 |
+| GPU memory capacity | 141 GB |
+| Training input | 64 × 64 grayscale patches, 64 patches per batch, 150,000 patches per epoch |
+| Test input | 64 × 64 grayscale windows, stride 16 pixels, 8 windows per batch. Overlapping probabilities are averaged to reconstruct the prediction at the original image size. |
+| Optimiser | Adam with zero weight decay |
+| Phase 1 | Epochs 1–5 (linear warm-up) |
+| Phase 1 learning rate | Starts at 0.0001 and rises to the base rate of 0.001 |
+| Phase 2 | Epochs 6–100 (cosine annealing with warm restarts) |
+| Phase 2 learning rate | Starts each cycle at 0.001 and decays towards zero. The first cycle lasts 20 epochs and the cycle length doubles at each restart. |
+| Trainable parameters | 1,956,802 (1.96M) |
+| FLOPs | 29.96 GFLOPs in the separate profiling run reported in Table 4.18 (p. 57). The archive does not specify the input shape or counting convention. |
+
+[Reference configuration](configs/default.json) · [Learning-rate schedule](cgddnet/schedule.py) · [Reported model costs](results/paper_complexity.csv)
 
 ## Results
 
